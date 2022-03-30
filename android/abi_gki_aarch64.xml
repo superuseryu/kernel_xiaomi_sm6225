@@ -2980,6 +2980,8 @@
       <elf-symbol name='devm_snd_soc_register_card' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xfdc32b97'/>
       <elf-symbol name='devm_snd_soc_register_component' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x3e531182'/>
       <elf-symbol name='devm_snd_soc_register_dai' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x1cc38263'/>
+      <elf-symbol name='devm_spi_mem_dirmap_create' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x3f62e6e0'/>
+      <elf-symbol name='devm_spi_mem_dirmap_destroy' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x315b0138'/>
       <elf-symbol name='devm_spi_register_controller' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xe32d47e3'/>
       <elf-symbol name='devm_thermal_of_cooling_device_register' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xead11d01'/>
       <elf-symbol name='devm_thermal_zone_of_sensor_register' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x677d5914'/>
@@ -10682,6 +10684,8 @@
       <elf-symbol name='spi_bus_lock' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x2fc93e8e'/>
       <elf-symbol name='spi_bus_unlock' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x8cf8fd08'/>
       <elf-symbol name='spi_busnum_to_master' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x3ae146fa'/>
+      <elf-symbol name='spi_controller_dma_map_mem_op_data' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x746c0545'/>
+      <elf-symbol name='spi_controller_dma_unmap_mem_op_data' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xad4d70b1'/>
       <elf-symbol name='spi_controller_resume' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x9ecaf74'/>
       <elf-symbol name='spi_controller_suspend' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x93f6b741'/>
       <elf-symbol name='spi_delay_exec' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xe31315a4'/>
@@ -10690,6 +10694,19 @@
       <elf-symbol name='spi_finalize_current_transfer' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xee6b7ba8'/>
       <elf-symbol name='spi_get_device_id' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x77150bd2'/>
       <elf-symbol name='spi_get_next_queued_message' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x73646d1e'/>
+      <elf-symbol name='spi_mem_adjust_op_size' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x9aaf486e'/>
+      <elf-symbol name='spi_mem_default_supports_op' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x61a06387'/>
+      <elf-symbol name='spi_mem_dirmap_create' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x422d00a'/>
+      <elf-symbol name='spi_mem_dirmap_destroy' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xe18b359f'/>
+      <elf-symbol name='spi_mem_dirmap_read' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x2e3cbfd2'/>
+      <elf-symbol name='spi_mem_dirmap_write' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xeaa67315'/>
+      <elf-symbol name='spi_mem_driver_register_with_owner' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x7ba9de03'/>
+      <elf-symbol name='spi_mem_driver_unregister' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x8dc2becc'/>
+      <elf-symbol name='spi_mem_dtr_supports_op' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x42b9d465'/>
+      <elf-symbol name='spi_mem_exec_op' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x4de6a82c'/>
+      <elf-symbol name='spi_mem_get_name' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xf0bd3999'/>
+      <elf-symbol name='spi_mem_poll_status' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xbe9a2bd0'/>
+      <elf-symbol name='spi_mem_supports_op' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xb0242172'/>
       <elf-symbol name='spi_new_ancillary_device' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x773f8a5a'/>
       <elf-symbol name='spi_new_device' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x48710b74'/>
       <elf-symbol name='spi_register_controller' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xf9e0fa94'/>
@@ -16393,7 +16410,6 @@
         </data-member>
       </class-decl>
       <pointer-type-def type-id='96c81365' size-in-bits='64' id='05dc2175'/>
-      <pointer-type-def type-id='65e7c8b8' size-in-bits='64' id='05dc3f6e'/>
       <qualified-type-def type-id='44eaefdf' const='yes' id='05f31f5b'/>
       <class-decl name='ufs_dev_fix' size-in-bits='192' is-struct='yes' visibility='default' filepath='drivers/scsi/ufs/ufs_quirks.h' line='26' column='1' id='05f7ed4f'>
         <data-member access='public' layout-offset-in-bits='0'>
@@ -20505,15 +20521,15 @@
       <array-type-def dimensions='1' type-id='0bb26f49' size-in-bits='96' id='0e1e8cdf'>
         <subrange length='6' type-id='7ff19f0f' id='52fa524b'/>
       </array-type-def>
-      <class-decl name='core_state' size-in-bits='448' is-struct='yes' visibility='default' filepath='include/linux/mm_types.h' line='421' column='1' id='0e1f7cac'>
+      <class-decl name='core_state' size-in-bits='448' is-struct='yes' visibility='default' filepath='include/linux/mm_types.h' line='424' column='1' id='0e1f7cac'>
         <data-member access='public' layout-offset-in-bits='0'>
-          <var-decl name='nr_threads' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='422' column='1'/>
+          <var-decl name='nr_threads' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='425' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='64'>
-          <var-decl name='dumper' type-id='f3d147c3' visibility='default' filepath='include/linux/mm_types.h' line='423' column='1'/>
+          <var-decl name='dumper' type-id='f3d147c3' visibility='default' filepath='include/linux/mm_types.h' line='426' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='192'>
-          <var-decl name='startup' type-id='f9fef04f' visibility='default' filepath='include/linux/mm_types.h' line='424' column='1'/>
+          <var-decl name='startup' type-id='f9fef04f' visibility='default' filepath='include/linux/mm_types.h' line='427' column='1'/>
         </data-member>
       </class-decl>
       <pointer-type-def type-id='25bc1b8d' size-in-bits='64' id='0e1f87e5'/>
@@ -21795,62 +21811,7 @@
         <parameter type-id='d30bdc51'/>
         <return type-id='47547dee'/>
       </function-type>
-      <class-decl name='tipc_bearer' size-in-bits='2176' is-struct='yes' visibility='default' filepath='net/tipc/bearer.h' line='156' column='1' id='10ec1ded'>
-        <data-member access='public' layout-offset-in-bits='0'>
-          <var-decl name='media_ptr' type-id='eaa32e2f' visibility='default' filepath='net/tipc/bearer.h' line='157' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='64'>
-          <var-decl name='mtu' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='158' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='96'>
-          <var-decl name='addr' type-id='9b941952' visibility='default' filepath='net/tipc/bearer.h' line='159' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='368'>
-          <var-decl name='name' type-id='16dc656a' visibility='default' filepath='net/tipc/bearer.h' line='160' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='640'>
-          <var-decl name='media' type-id='05dc3f6e' visibility='default' filepath='net/tipc/bearer.h' line='161' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='704'>
-          <var-decl name='bcast_addr' type-id='9b941952' visibility='default' filepath='net/tipc/bearer.h' line='162' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1024'>
-          <var-decl name='pt' type-id='164a08b2' visibility='default' filepath='net/tipc/bearer.h' line='163' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1600'>
-          <var-decl name='rcu' type-id='e3d8ce29' visibility='default' filepath='net/tipc/bearer.h' line='164' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1728'>
-          <var-decl name='priority' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='165' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1760'>
-          <var-decl name='min_win' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='166' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1792'>
-          <var-decl name='max_win' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='167' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1824'>
-          <var-decl name='tolerance' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='168' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1856'>
-          <var-decl name='domain' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='169' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1888'>
-          <var-decl name='identity' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='170' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1920'>
-          <var-decl name='disc' type-id='d36c1926' visibility='default' filepath='net/tipc/bearer.h' line='171' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='1984'>
-          <var-decl name='net_plane' type-id='a84c031d' visibility='default' filepath='net/tipc/bearer.h' line='172' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='2048'>
-          <var-decl name='up' type-id='7359adad' visibility='default' filepath='net/tipc/bearer.h' line='173' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='2112'>
-          <var-decl name='refcnt' type-id='64615833' visibility='default' filepath='net/tipc/bearer.h' line='174' column='1'/>
-        </data-member>
-      </class-decl>
+      <class-decl name='tipc_bearer' is-struct='yes' visibility='default' is-declaration-only='yes' id='10ec1ded'/>
       <class-decl name='iommu_gpasid_bind_data' size-in-bits='576' is-struct='yes' visibility='default' filepath='include/uapi/linux/iommu.h' line='322' column='1' id='10edb5fe'>
         <data-member access='public' layout-offset-in-bits='0'>
           <var-decl name='argsz' type-id='3f1a6b60' visibility='default' filepath='include/uapi/linux/iommu.h' line='323' column='1'/>
@@ -26732,6 +26693,7 @@
           <var-decl name='partial_bssid_bitmap' type-id='d2f7b56a' visibility='default' filepath='include/net/cfg80211.h' line='298' column='1'/>
         </data-member>
       </class-decl>
+      <qualified-type-def type-id='bec3f688' const='yes' id='199208f7'/>
       <pointer-type-def type-id='9e6bb89c' size-in-bits='64' id='1993c682'/>
       <qualified-type-def type-id='fa0eab7f' const='yes' id='19952db6'/>
       <pointer-type-def type-id='ff70cfd1' size-in-bits='64' id='19976821'/>
@@ -28734,6 +28696,7 @@
         <parameter type-id='2e6aa127'/>
         <return type-id='b50a4934'/>
       </function-type>
+      <pointer-type-def type-id='199208f7' size-in-bits='64' id='1de3f3e7'/>
       <array-type-def dimensions='1' type-id='a84c031d' size-in-bits='488' id='1de7616e'>
         <subrange length='61' type-id='7ff19f0f' id='b51728a6'/>
       </array-type-def>
@@ -28758,10 +28721,6 @@
           <var-decl name='n2' type-id='f0981eeb' visibility='default' filepath='include/uapi/linux/hdlc/ioctl.h' line='88' column='1'/>
         </data-member>
       </class-decl>
-      <function-type size-in-bits='64' id='1df195ce'>
-        <parameter type-id='eeaf504d'/>
-        <return type-id='48b5725f'/>
-      </function-type>
       <enum-decl name='freq_qos_req_type' filepath='include/linux/pm_qos.h' line='80' column='1' id='1df5cca8'>
         <underlying-type type-id='9cac1fee'/>
         <enumerator name='FREQ_QOS_MIN' value='1'/>
@@ -31166,7 +31125,6 @@
       </class-decl>
       <pointer-type-def type-id='6e3d524a' size-in-bits='64' id='22be78e8'/>
       <pointer-type-def type-id='1ea25720' size-in-bits='64' id='22c1973a'/>
-      <pointer-type-def type-id='7e4a9bc8' size-in-bits='64' id='22c37a8a'/>
       <pointer-type-def type-id='d7725d0a' size-in-bits='64' id='22c6c194'/>
       <enum-decl name='drm_scaling_filter' filepath='include/drm/drm_plane.h' line='38' column='1' id='22cc4642'>
         <underlying-type type-id='9cac1fee'/>
@@ -35395,6 +35353,20 @@
         </data-member>
       </class-decl>
       <pointer-type-def type-id='84762e01' size-in-bits='64' id='2a92d5c5'/>
+      <class-decl name='spi_mem_driver' size-in-bits='1600' is-struct='yes' visibility='default' filepath='include/linux/spi/spi-mem.h' line='304' column='1' id='2a9bc482'>
+        <data-member access='public' layout-offset-in-bits='0'>
+          <var-decl name='spidrv' type-id='29290a00' visibility='default' filepath='include/linux/spi/spi-mem.h' line='305' column='1'/>
+        </data-member>
+        <data-member access='public' layout-offset-in-bits='1408'>
+          <var-decl name='probe' type-id='a50949ab' visibility='default' filepath='include/linux/spi/spi-mem.h' line='306' column='1'/>
+        </data-member>
+        <data-member access='public' layout-offset-in-bits='1472'>
+          <var-decl name='remove' type-id='a50949ab' visibility='default' filepath='include/linux/spi/spi-mem.h' line='307' column='1'/>
+        </data-member>
+        <data-member access='public' layout-offset-in-bits='1536'>
+          <var-decl name='shutdown' type-id='a7c79516' visibility='default' filepath='include/linux/spi/spi-mem.h' line='308' column='1'/>
+        </data-member>
+      </class-decl>
       <pointer-type-def type-id='bfde519b' size-in-bits='64' id='2a9f6bcb'/>
       <pointer-type-def type-id='c0f9ca8a' size-in-bits='64' id='2aa0aeb4'/>
       <pointer-type-def type-id='a5007ad0' size-in-bits='64' id='2aa2e156'/>
@@ -38021,12 +37993,12 @@
       <array-type-def dimensions='1' type-id='26a90f95' size-in-bits='4096' id='31147867'>
         <subrange length='64' type-id='7ff19f0f' id='b10be967'/>
       </array-type-def>
-      <class-decl name='mm_struct' size-in-bits='7360' is-struct='yes' visibility='default' filepath='include/linux/mm_types.h' line='429' column='1' id='311626f1'>
+      <class-decl name='mm_struct' size-in-bits='7360' is-struct='yes' visibility='default' filepath='include/linux/mm_types.h' line='432' column='1' id='311626f1'>
         <data-member access='public' layout-offset-in-bits='0'>
-          <var-decl name='' type-id='e7f44006' visibility='default' filepath='include/linux/mm_types.h' line='430' column='1'/>
+          <var-decl name='' type-id='e7f44006' visibility='default' filepath='include/linux/mm_types.h' line='433' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='7360'>
-          <var-decl name='cpu_bitmap' type-id='c99b5ecd' visibility='default' filepath='include/linux/mm_types.h' line='623' column='1'/>
+          <var-decl name='cpu_bitmap' type-id='c99b5ecd' visibility='default' filepath='include/linux/mm_types.h' line='626' column='1'/>
         </data-member>
       </class-decl>
       <pointer-type-def type-id='93df1bf0' size-in-bits='64' id='31163f5a'/>
@@ -40162,7 +40134,6 @@
         </data-member>
       </class-decl>
       <pointer-type-def type-id='647d371e' size-in-bits='64' id='35e8c658'/>
-      <class-decl name='tipc_discoverer' is-struct='yes' visibility='default' is-declaration-only='yes' id='35ec5fa0'/>
       <pointer-type-def type-id='2914f7c3' size-in-bits='64' id='35f07b8f'/>
       <pointer-type-def type-id='4020579d' size-in-bits='64' id='35f4156d'/>
       <class-decl name='kprobe' size-in-bits='1024' is-struct='yes' visibility='default' filepath='include/linux/kprobes.h' line='60' column='1' id='35f522bc'>
@@ -42740,7 +42711,6 @@
           <var-decl name='node' type-id='72f469ec' visibility='default' filepath='include/linux/thermal.h' line='103' column='1'/>
         </data-member>
       </class-decl>
-      <pointer-type-def type-id='6428f4eb' size-in-bits='64' id='3af234b7'/>
       <function-type size-in-bits='64' id='3b03705e'>
         <parameter type-id='2ae08426'/>
         <parameter type-id='7359adad'/>
@@ -46616,12 +46586,6 @@
         </data-member>
       </class-decl>
       <qualified-type-def type-id='6d84fe29' const='yes' id='40fcf9ec'/>
-      <function-type size-in-bits='64' id='4108533f'>
-        <parameter type-id='a2bff676'/>
-        <parameter type-id='eeaf504d'/>
-        <parameter type-id='30864cdc'/>
-        <return type-id='95e97e5e'/>
-      </function-type>
       <pointer-type-def type-id='6535287f' size-in-bits='64' id='41104f23'/>
       <pointer-type-def type-id='f1bdbe5e' size-in-bits='64' id='4110d6d4'/>
       <function-type size-in-bits='64' id='411421c8'>
@@ -49305,12 +49269,6 @@
           <var-decl name='slack_hold_time' type-id='f0981eeb' visibility='default' filepath='include/linux/dynamic_queue_limits.h' line='64' column='1'/>
         </data-member>
       </class-decl>
-      <function-type size-in-bits='64' id='471e0fee'>
-        <parameter type-id='eeaf504d'/>
-        <parameter type-id='a69af780'/>
-        <parameter type-id='26a90f95'/>
-        <return type-id='95e97e5e'/>
-      </function-type>
       <class-decl name='kernfs_root' size-in-bits='768' is-struct='yes' visibility='default' filepath='include/linux/kernfs.h' line='185' column='1' id='471fc91b'>
         <data-member access='public' layout-offset-in-bits='0'>
           <var-decl name='kn' type-id='150efd3f' visibility='default' filepath='include/linux/kernfs.h' line='187' column='1'/>
@@ -56496,13 +56454,6 @@
       <function-type size-in-bits='64' id='55274865'>
         <parameter type-id='dc1ef2b7'/>
         <return type-id='b50a4934'/>
-      </function-type>
-      <function-type size-in-bits='64' id='552bdef7'>
-        <parameter type-id='a2bff676'/>
-        <parameter type-id='0fbf3cfd'/>
-        <parameter type-id='eeaf504d'/>
-        <parameter type-id='a69af780'/>
-        <return type-id='95e97e5e'/>
       </function-type>
       <pointer-type-def type-id='4f21665b' size-in-bits='64' id='552c8f87'/>
       <class-decl name='icc_node_data' size-in-bits='128' is-struct='yes' visibility='default' filepath='include/linux/interconnect-provider.h' line='23' column='1' id='5547c428'>
@@ -64545,28 +64496,28 @@
           <var-decl name='' type-id='ac5ab648' visibility='default' filepath='include/linux/mm_types.h' line='376' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='960'>
-          <var-decl name='anon_vma_chain' type-id='72f469ec' visibility='default' filepath='include/linux/mm_types.h' line='391' column='1'/>
+          <var-decl name='anon_vma_chain' type-id='72f469ec' visibility='default' filepath='include/linux/mm_types.h' line='394' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1088'>
-          <var-decl name='anon_vma' type-id='a8f86cda' visibility='default' filepath='include/linux/mm_types.h' line='393' column='1'/>
+          <var-decl name='anon_vma' type-id='a8f86cda' visibility='default' filepath='include/linux/mm_types.h' line='396' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1152'>
-          <var-decl name='vm_ops' type-id='9be87662' visibility='default' filepath='include/linux/mm_types.h' line='396' column='1'/>
+          <var-decl name='vm_ops' type-id='9be87662' visibility='default' filepath='include/linux/mm_types.h' line='399' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1216'>
-          <var-decl name='vm_pgoff' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='399' column='1'/>
+          <var-decl name='vm_pgoff' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='402' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1280'>
-          <var-decl name='vm_file' type-id='77e79a4b' visibility='default' filepath='include/linux/mm_types.h' line='401' column='1'/>
+          <var-decl name='vm_file' type-id='77e79a4b' visibility='default' filepath='include/linux/mm_types.h' line='404' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1344'>
-          <var-decl name='vm_private_data' type-id='eaa32e2f' visibility='default' filepath='include/linux/mm_types.h' line='402' column='1'/>
+          <var-decl name='vm_private_data' type-id='eaa32e2f' visibility='default' filepath='include/linux/mm_types.h' line='405' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1408'>
-          <var-decl name='swap_readahead_info' type-id='f22a8abb' visibility='default' filepath='include/linux/mm_types.h' line='405' column='1'/>
+          <var-decl name='swap_readahead_info' type-id='f22a8abb' visibility='default' filepath='include/linux/mm_types.h' line='408' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1472'>
-          <var-decl name='vm_userfaultfd_ctx' type-id='fdd6214e' visibility='default' filepath='include/linux/mm_types.h' line='413' column='1'/>
+          <var-decl name='vm_userfaultfd_ctx' type-id='fdd6214e' visibility='default' filepath='include/linux/mm_types.h' line='416' column='1'/>
         </data-member>
       </class-decl>
       <qualified-type-def type-id='5cb8e7e2' const='yes' id='62c86989'/>
@@ -65496,12 +65447,6 @@
           <var-decl name='event' type-id='ac5ab5d2' visibility='default' filepath='include/drm/drm_vblank.h' line='78' column='1'/>
         </data-member>
       </class-decl>
-      <function-type size-in-bits='64' id='6428f4eb'>
-        <parameter type-id='a69af780'/>
-        <parameter type-id='26a90f95'/>
-        <parameter type-id='95e97e5e'/>
-        <return type-id='95e97e5e'/>
-      </function-type>
       <pointer-type-def type-id='8a324762' size-in-bits='64' id='6430463c'/>
       <function-type size-in-bits='64' id='6430ea09'>
         <parameter type-id='d5cbf711'/>
@@ -66083,53 +66028,6 @@
         <return type-id='95e97e5e'/>
       </function-type>
       <pointer-type-def type-id='bed4c75a' size-in-bits='64' id='65e6c748'/>
-      <class-decl name='tipc_media' size-in-bits='832' is-struct='yes' visibility='default' filepath='net/tipc/bearer.h' line='104' column='1' id='65e7c8b8'>
-        <data-member access='public' layout-offset-in-bits='0'>
-          <var-decl name='send_msg' type-id='a170b5bb' visibility='default' filepath='net/tipc/bearer.h' line='105' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='64'>
-          <var-decl name='enable_media' type-id='bef34c3b' visibility='default' filepath='net/tipc/bearer.h' line='108' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='128'>
-          <var-decl name='disable_media' type-id='87845160' visibility='default' filepath='net/tipc/bearer.h' line='110' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='192'>
-          <var-decl name='addr2str' type-id='3af234b7' visibility='default' filepath='net/tipc/bearer.h' line='111' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='256'>
-          <var-decl name='addr2msg' type-id='22c37a8a' visibility='default' filepath='net/tipc/bearer.h' line='114' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='320'>
-          <var-decl name='msg2addr' type-id='c6c44b98' visibility='default' filepath='net/tipc/bearer.h' line='115' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='384'>
-          <var-decl name='raw2addr' type-id='c6c44b98' visibility='default' filepath='net/tipc/bearer.h' line='118' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='448'>
-          <var-decl name='priority' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='121' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='480'>
-          <var-decl name='tolerance' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='122' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='512'>
-          <var-decl name='min_win' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='123' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='544'>
-          <var-decl name='max_win' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='124' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='576'>
-          <var-decl name='mtu' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='125' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='608'>
-          <var-decl name='type_id' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='126' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='640'>
-          <var-decl name='hwaddr_len' type-id='19c2251e' visibility='default' filepath='net/tipc/bearer.h' line='127' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='672'>
-          <var-decl name='name' type-id='ac1fa8c0' visibility='default' filepath='net/tipc/bearer.h' line='128' column='1'/>
-        </data-member>
-      </class-decl>
       <class-decl name='__anonymous_struct__' size-in-bits='224' is-struct='yes' visibility='default' filepath='include/linux/zstd.h' line='145' column='1' id='65ee6d9f' is-anonymous='yes'>
         <data-member access='public' layout-offset-in-bits='0'>
           <var-decl name='windowLog' type-id='f0981eeb' visibility='default' filepath='include/linux/zstd.h' line='146' column='1'/>
@@ -72711,6 +72609,10 @@
           <var-decl name='copy_timestamp' type-id='35cea26b' visibility='default' filepath='include/media/videobuf2-core.h' line='465' column='1'/>
         </data-member>
       </class-decl>
+      <function-type size-in-bits='64' id='71d89257'>
+        <parameter type-id='33dc3b1b'/>
+        <return type-id='95e97e5e'/>
+      </function-type>
       <pointer-type-def type-id='3e448446' size-in-bits='64' id='71dc7604'/>
       <pointer-type-def type-id='12ab03ef' size-in-bits='64' id='71dcfea7'/>
       <function-type size-in-bits='64' id='71e3f969'>
@@ -79186,11 +79088,6 @@
           <var-decl name='bits' type-id='7f84eb57' visibility='default' filepath='include/uapi/sound/asound.h' line='409' column='1'/>
         </data-member>
       </class-decl>
-      <function-type size-in-bits='64' id='7e4a9bc8'>
-        <parameter type-id='26a90f95'/>
-        <parameter type-id='a69af780'/>
-        <return type-id='95e97e5e'/>
-      </function-type>
       <enum-decl name='scsi_device_state' filepath='include/scsi/scsi_device.h' line='38' column='1' id='7e4b2e83'>
         <underlying-type type-id='9cac1fee'/>
         <enumerator name='SDEV_CREATED' value='1'/>
@@ -84764,7 +84661,6 @@
       </function-type>
       <pointer-type-def type-id='a8a3d7bc' size-in-bits='64' id='877b63fa'/>
       <pointer-type-def type-id='d40a2ad1' size-in-bits='64' id='877bd9dd'/>
-      <pointer-type-def type-id='1df195ce' size-in-bits='64' id='87845160'/>
       <pointer-type-def type-id='206899b8' size-in-bits='64' id='878ad4de'/>
       <qualified-type-def type-id='f89fca9c' const='yes' id='879752d7'/>
       <class-decl name='v4l2_requestbuffers' size-in-bits='160' is-struct='yes' visibility='default' filepath='include/uapi/linux/videodev2.h' line='951' column='1' id='879dea4a'>
@@ -86536,6 +86432,10 @@
         <enumerator name='MEM_TYPE_XSK_BUFF_POOL' value='3'/>
         <enumerator name='MEM_TYPE_MAX' value='4'/>
       </enum-decl>
+      <function-type size-in-bits='64' id='8ac5f9fc'>
+        <parameter type-id='33dc3b1b'/>
+        <return type-id='48b5725f'/>
+      </function-type>
       <pointer-type-def type-id='9e0198d8' size-in-bits='64' id='8acd0dde'/>
       <pointer-type-def type-id='5183f61d' size-in-bits='64' id='8ace4add'/>
       <pointer-type-def type-id='2334aeb9' size-in-bits='64' id='8ad78355'/>
@@ -95442,17 +95342,6 @@
       </class-decl>
       <typedef-decl name='UnicastAddress_iP6Address' type-id='7fcc9eb0' filepath='include/linux/netfilter/nf_conntrack_h323_types.h' line='107' column='1' id='9b91e4a3'/>
       <pointer-type-def type-id='6ddd203f' size-in-bits='64' id='9b92b29b'/>
-      <class-decl name='tipc_media_addr' size-in-bits='272' is-struct='yes' visibility='default' filepath='net/tipc/bearer.h' line='77' column='1' id='9b941952'>
-        <data-member access='public' layout-offset-in-bits='0'>
-          <var-decl name='value' type-id='e3dc4fdb' visibility='default' filepath='net/tipc/bearer.h' line='78' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='256'>
-          <var-decl name='media_id' type-id='f9b06939' visibility='default' filepath='net/tipc/bearer.h' line='79' column='1'/>
-        </data-member>
-        <data-member access='public' layout-offset-in-bits='264'>
-          <var-decl name='broadcast' type-id='f9b06939' visibility='default' filepath='net/tipc/bearer.h' line='80' column='1'/>
-        </data-member>
-      </class-decl>
       <function-type size-in-bits='64' id='9b94c22b'>
         <parameter type-id='2bf16f59'/>
         <return type-id='95e97e5e'/>
@@ -98360,7 +98249,6 @@
           <var-decl name='state' type-id='e3dd029e' visibility='default' filepath='include/drm/drm_plane.h' line='241' column='1'/>
         </data-member>
       </class-decl>
-      <pointer-type-def type-id='552bdef7' size-in-bits='64' id='a170b5bb'/>
       <pointer-type-def type-id='c6fb334e' size-in-bits='64' id='a171e66c'/>
       <pointer-type-def type-id='0e951989' size-in-bits='64' id='a17398a1'/>
       <enum-decl name='ieee80211_vht_chanwidth' filepath='include/linux/ieee80211.h' line='1796' column='1' id='a175a53e'>
@@ -99531,6 +99419,7 @@
           <var-decl name='node' type-id='425436e6' visibility='default' filepath='include/linux/slub_def.h' line='141' column='1'/>
         </data-member>
       </class-decl>
+      <pointer-type-def type-id='2a9bc482' size-in-bits='64' id='a31786f0'/>
       <pointer-type-def type-id='7d506d7a' size-in-bits='64' id='a3178e98'/>
       <class-decl name='pwm_ops' size-in-bits='640' is-struct='yes' visibility='default' filepath='include/linux/pwm.h' line='269' column='1' id='a31cf734'>
         <data-member access='public' layout-offset-in-bits='0'>
@@ -100554,6 +100443,7 @@
       </class-decl>
       <pointer-type-def type-id='2a02b07c' size-in-bits='64' id='a50616ee'/>
       <pointer-type-def type-id='3642b004' size-in-bits='64' id='a506a456'/>
+      <pointer-type-def type-id='71d89257' size-in-bits='64' id='a50949ab'/>
       <pointer-type-def type-id='0a77e414' size-in-bits='64' id='a50a69f6'/>
       <pointer-type-def type-id='ebd80463' size-in-bits='64' id='a50b7e53'/>
       <pointer-type-def type-id='8b7bbbae' size-in-bits='64' id='a50c1d00'/>
@@ -101290,7 +101180,6 @@
         <return type-id='95e97e5e'/>
       </function-type>
       <pointer-type-def type-id='332a260c' size-in-bits='64' id='a6945abe'/>
-      <pointer-type-def type-id='9b941952' size-in-bits='64' id='a69af780'/>
       <pointer-type-def type-id='6d60f45d' size-in-bits='64' id='a6a0d755'/>
       <function-type size-in-bits='64' id='a6a3d9ec'>
         <parameter type-id='bf3ef905' name='sgl'/>
@@ -102036,6 +101925,7 @@
         <subrange length='256' type-id='7ff19f0f' id='36e5b9fa'/>
       </array-type-def>
       <pointer-type-def type-id='ca10d3ca' size-in-bits='64' id='a7c6e908'/>
+      <pointer-type-def type-id='8ac5f9fc' size-in-bits='64' id='a7c79516'/>
       <pointer-type-def type-id='bbaf3419' size-in-bits='64' id='a7cf2c49'/>
       <class-decl name='i3c_device_ibi_info' size-in-bits='448' is-struct='yes' visibility='default' filepath='include/linux/i3c/master.h' line='148' column='1' id='a7d28b59'>
         <data-member access='public' layout-offset-in-bits='0'>
@@ -106491,7 +106381,7 @@
           <var-decl name='shared' type-id='e7f44005' visibility='default' filepath='include/linux/mm_types.h' line='380' column='1'/>
         </data-member>
         <data-member access='public'>
-          <var-decl name='anon_name' type-id='fb0d26e0' visibility='default' filepath='include/linux/mm_types.h' line='382' column='1'/>
+          <var-decl name='anon_name' type-id='fb0d26e0' visibility='default' filepath='include/linux/mm_types.h' line='385' column='1'/>
         </data-member>
       </union-decl>
       <union-decl name='__anonymous_union__' size-in-bits='64' is-anonymous='yes' visibility='default' filepath='include/linux/moduleparam.h' line='76' column='1' id='ac5ab649'>
@@ -119313,7 +119203,6 @@
         </data-member>
       </class-decl>
       <pointer-type-def type-id='18448baa' size-in-bits='64' id='bef1b918'/>
-      <pointer-type-def type-id='4108533f' size-in-bits='64' id='bef34c3b'/>
       <function-type size-in-bits='64' id='befdd9ec'>
         <parameter type-id='666fb412'/>
         <parameter type-id='68a2d05b'/>
@@ -123732,7 +123621,6 @@
         <parameter type-id='ecb0ce18'/>
         <return type-id='91ce1af9'/>
       </function-type>
-      <pointer-type-def type-id='471e0fee' size-in-bits='64' id='c6c44b98'/>
       <pointer-type-def type-id='edb008f7' size-in-bits='64' id='c6c44b9f'/>
       <class-decl name='snd_rawmidi_info' size-in-bits='2144' is-struct='yes' visibility='default' filepath='include/uapi/sound/asound.h' line='728' column='1' id='c6c473fd'>
         <data-member access='public' layout-offset-in-bits='0'>
@@ -129701,7 +129589,6 @@
           <var-decl name='flags' type-id='d3130597' visibility='default' filepath='include/media/hevc-ctrls.h' line='82' column='1'/>
         </data-member>
       </class-decl>
-      <pointer-type-def type-id='35ec5fa0' size-in-bits='64' id='d36c1926'/>
       <pointer-type-def type-id='354af324' size-in-bits='64' id='d36d46c6'/>
       <class-decl name='v4l2_subdev_internal_ops' size-in-bits='320' is-struct='yes' visibility='default' filepath='include/media/v4l2-subdev.h' line='825' column='1' id='d36f034a'>
         <data-member access='public' layout-offset-in-bits='0'>
@@ -143488,177 +143375,177 @@
           <var-decl name='rb_subtree_last' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='379' column='1'/>
         </data-member>
       </class-decl>
-      <class-decl name='__anonymous_struct__' size-in-bits='7360' is-struct='yes' is-anonymous='yes' visibility='default' filepath='include/linux/mm_types.h' line='430' column='1' id='e7f44006'>
+      <class-decl name='__anonymous_struct__' size-in-bits='7360' is-struct='yes' is-anonymous='yes' visibility='default' filepath='include/linux/mm_types.h' line='433' column='1' id='e7f44006'>
         <data-member access='public' layout-offset-in-bits='0'>
-          <var-decl name='mmap' type-id='2ae08426' visibility='default' filepath='include/linux/mm_types.h' line='431' column='1'/>
+          <var-decl name='mmap' type-id='2ae08426' visibility='default' filepath='include/linux/mm_types.h' line='434' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='64'>
-          <var-decl name='mm_rb' type-id='dec44472' visibility='default' filepath='include/linux/mm_types.h' line='432' column='1'/>
+          <var-decl name='mm_rb' type-id='dec44472' visibility='default' filepath='include/linux/mm_types.h' line='435' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='128'>
-          <var-decl name='vmacache_seqnum' type-id='91ce1af9' visibility='default' filepath='include/linux/mm_types.h' line='433' column='1'/>
+          <var-decl name='vmacache_seqnum' type-id='91ce1af9' visibility='default' filepath='include/linux/mm_types.h' line='436' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='192'>
-          <var-decl name='get_unmapped_area' type-id='d44a8cec' visibility='default' filepath='include/linux/mm_types.h' line='435' column='1'/>
+          <var-decl name='get_unmapped_area' type-id='d44a8cec' visibility='default' filepath='include/linux/mm_types.h' line='438' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='256'>
-          <var-decl name='mmap_base' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='439' column='1'/>
+          <var-decl name='mmap_base' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='442' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='320'>
-          <var-decl name='mmap_legacy_base' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='440' column='1'/>
+          <var-decl name='mmap_legacy_base' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='443' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='384'>
-          <var-decl name='task_size' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='446' column='1'/>
+          <var-decl name='task_size' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='449' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='448'>
-          <var-decl name='highest_vm_end' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='447' column='1'/>
+          <var-decl name='highest_vm_end' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='450' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='512'>
-          <var-decl name='pgd' type-id='2e97ceaf' visibility='default' filepath='include/linux/mm_types.h' line='448' column='1'/>
+          <var-decl name='pgd' type-id='2e97ceaf' visibility='default' filepath='include/linux/mm_types.h' line='451' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='576'>
-          <var-decl name='membarrier_state' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='457' column='1'/>
+          <var-decl name='membarrier_state' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='460' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='608'>
-          <var-decl name='mm_users' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='469' column='1'/>
+          <var-decl name='mm_users' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='472' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='640'>
-          <var-decl name='mm_count' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='478' column='1'/>
+          <var-decl name='mm_count' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='481' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='704'>
-          <var-decl name='pgtables_bytes' type-id='f22a8abb' visibility='default' filepath='include/linux/mm_types.h' line='481' column='1'/>
+          <var-decl name='pgtables_bytes' type-id='f22a8abb' visibility='default' filepath='include/linux/mm_types.h' line='484' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='768'>
-          <var-decl name='map_count' type-id='95e97e5e' visibility='default' filepath='include/linux/mm_types.h' line='483' column='1'/>
+          <var-decl name='map_count' type-id='95e97e5e' visibility='default' filepath='include/linux/mm_types.h' line='486' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='800'>
-          <var-decl name='page_table_lock' type-id='fb4018a0' visibility='default' filepath='include/linux/mm_types.h' line='485' column='1'/>
+          <var-decl name='page_table_lock' type-id='fb4018a0' visibility='default' filepath='include/linux/mm_types.h' line='488' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='832'>
-          <var-decl name='mmap_lock' type-id='f19fdb93' visibility='default' filepath='include/linux/mm_types.h' line='500' column='1'/>
+          <var-decl name='mmap_lock' type-id='f19fdb93' visibility='default' filepath='include/linux/mm_types.h' line='503' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1216'>
-          <var-decl name='mmap_seq' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='502' column='1'/>
+          <var-decl name='mmap_seq' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='505' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1280'>
-          <var-decl name='mmlist' type-id='72f469ec' visibility='default' filepath='include/linux/mm_types.h' line='506' column='1'/>
+          <var-decl name='mmlist' type-id='72f469ec' visibility='default' filepath='include/linux/mm_types.h' line='509' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1408'>
-          <var-decl name='hiwater_rss' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='513' column='1'/>
+          <var-decl name='hiwater_rss' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='516' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1472'>
-          <var-decl name='hiwater_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='514' column='1'/>
+          <var-decl name='hiwater_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='517' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1536'>
-          <var-decl name='total_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='516' column='1'/>
+          <var-decl name='total_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='519' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1600'>
-          <var-decl name='locked_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='517' column='1'/>
+          <var-decl name='locked_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='520' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1664'>
-          <var-decl name='pinned_vm' type-id='28ee064c' visibility='default' filepath='include/linux/mm_types.h' line='518' column='1'/>
+          <var-decl name='pinned_vm' type-id='28ee064c' visibility='default' filepath='include/linux/mm_types.h' line='521' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1728'>
-          <var-decl name='data_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='519' column='1'/>
+          <var-decl name='data_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='522' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1792'>
-          <var-decl name='exec_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='520' column='1'/>
+          <var-decl name='exec_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='523' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1856'>
-          <var-decl name='stack_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='521' column='1'/>
+          <var-decl name='stack_vm' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='524' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1920'>
-          <var-decl name='def_flags' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='522' column='1'/>
+          <var-decl name='def_flags' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='525' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='1984'>
-          <var-decl name='write_protect_seq' type-id='e14c3b11' visibility='default' filepath='include/linux/mm_types.h' line='529' column='1'/>
+          <var-decl name='write_protect_seq' type-id='e14c3b11' visibility='default' filepath='include/linux/mm_types.h' line='532' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2016'>
-          <var-decl name='arg_lock' type-id='fb4018a0' visibility='default' filepath='include/linux/mm_types.h' line='531' column='1'/>
+          <var-decl name='arg_lock' type-id='fb4018a0' visibility='default' filepath='include/linux/mm_types.h' line='534' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2048'>
-          <var-decl name='start_code' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='533' column='1'/>
+          <var-decl name='start_code' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='536' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2112'>
-          <var-decl name='end_code' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='533' column='1'/>
+          <var-decl name='end_code' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='536' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2176'>
-          <var-decl name='start_data' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='533' column='1'/>
+          <var-decl name='start_data' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='536' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2240'>
-          <var-decl name='end_data' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='533' column='1'/>
+          <var-decl name='end_data' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='536' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2304'>
-          <var-decl name='start_brk' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='534' column='1'/>
+          <var-decl name='start_brk' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='537' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2368'>
-          <var-decl name='brk' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='534' column='1'/>
+          <var-decl name='brk' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='537' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2432'>
-          <var-decl name='start_stack' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='534' column='1'/>
+          <var-decl name='start_stack' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='537' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2496'>
-          <var-decl name='arg_start' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='535' column='1'/>
+          <var-decl name='arg_start' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='538' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2560'>
-          <var-decl name='arg_end' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='535' column='1'/>
+          <var-decl name='arg_end' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='538' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2624'>
-          <var-decl name='env_start' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='535' column='1'/>
+          <var-decl name='env_start' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='538' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2688'>
-          <var-decl name='env_end' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='535' column='1'/>
+          <var-decl name='env_end' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='538' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='2752'>
-          <var-decl name='saved_auxv' type-id='d964a553' visibility='default' filepath='include/linux/mm_types.h' line='537' column='1'/>
+          <var-decl name='saved_auxv' type-id='d964a553' visibility='default' filepath='include/linux/mm_types.h' line='540' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='5696'>
-          <var-decl name='rss_stat' type-id='2235a2cb' visibility='default' filepath='include/linux/mm_types.h' line='543' column='1'/>
+          <var-decl name='rss_stat' type-id='2235a2cb' visibility='default' filepath='include/linux/mm_types.h' line='546' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='5952'>
-          <var-decl name='binfmt' type-id='7cc59444' visibility='default' filepath='include/linux/mm_types.h' line='545' column='1'/>
+          <var-decl name='binfmt' type-id='7cc59444' visibility='default' filepath='include/linux/mm_types.h' line='548' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6016'>
-          <var-decl name='context' type-id='0eb9c3fd' visibility='default' filepath='include/linux/mm_types.h' line='548' column='1'/>
+          <var-decl name='context' type-id='0eb9c3fd' visibility='default' filepath='include/linux/mm_types.h' line='551' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6336'>
-          <var-decl name='flags' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='550' column='1'/>
+          <var-decl name='flags' type-id='7359adad' visibility='default' filepath='include/linux/mm_types.h' line='553' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6400'>
-          <var-decl name='core_state' type-id='90ad83aa' visibility='default' filepath='include/linux/mm_types.h' line='552' column='1'/>
+          <var-decl name='core_state' type-id='90ad83aa' visibility='default' filepath='include/linux/mm_types.h' line='555' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6464'>
-          <var-decl name='ioctx_lock' type-id='fb4018a0' visibility='default' filepath='include/linux/mm_types.h' line='555' column='1'/>
+          <var-decl name='ioctx_lock' type-id='fb4018a0' visibility='default' filepath='include/linux/mm_types.h' line='558' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6528'>
-          <var-decl name='ioctx_table' type-id='122191b2' visibility='default' filepath='include/linux/mm_types.h' line='556' column='1'/>
+          <var-decl name='ioctx_table' type-id='122191b2' visibility='default' filepath='include/linux/mm_types.h' line='559' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6592'>
-          <var-decl name='owner' type-id='f23e2572' visibility='default' filepath='include/linux/mm_types.h' line='569' column='1'/>
+          <var-decl name='owner' type-id='f23e2572' visibility='default' filepath='include/linux/mm_types.h' line='572' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6656'>
-          <var-decl name='user_ns' type-id='c0ced320' visibility='default' filepath='include/linux/mm_types.h' line='571' column='1'/>
+          <var-decl name='user_ns' type-id='c0ced320' visibility='default' filepath='include/linux/mm_types.h' line='574' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6720'>
-          <var-decl name='exe_file' type-id='77e79a4b' visibility='default' filepath='include/linux/mm_types.h' line='574' column='1'/>
+          <var-decl name='exe_file' type-id='77e79a4b' visibility='default' filepath='include/linux/mm_types.h' line='577' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6784'>
-          <var-decl name='notifier_subscriptions' type-id='9e16bfe2' visibility='default' filepath='include/linux/mm_types.h' line='576' column='1'/>
+          <var-decl name='notifier_subscriptions' type-id='9e16bfe2' visibility='default' filepath='include/linux/mm_types.h' line='579' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6848'>
-          <var-decl name='mmu_notifier_lock' type-id='652d9ef9' visibility='default' filepath='include/linux/mm_types.h' line='578' column='1'/>
+          <var-decl name='mmu_notifier_lock' type-id='652d9ef9' visibility='default' filepath='include/linux/mm_types.h' line='581' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6912'>
-          <var-decl name='tlb_flush_pending' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='603' column='1'/>
+          <var-decl name='tlb_flush_pending' type-id='49178f86' visibility='default' filepath='include/linux/mm_types.h' line='606' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='6976'>
-          <var-decl name='uprobes_state' type-id='6308a819' visibility='default' filepath='include/linux/mm_types.h' line='608' column='1'/>
+          <var-decl name='uprobes_state' type-id='6308a819' visibility='default' filepath='include/linux/mm_types.h' line='611' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='7040'>
-          <var-decl name='async_put_work' type-id='ef9025d0' visibility='default' filepath='include/linux/mm_types.h' line='612' column='1'/>
+          <var-decl name='async_put_work' type-id='ef9025d0' visibility='default' filepath='include/linux/mm_types.h' line='615' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='7296'>
-          <var-decl name='pasid' type-id='19c2251e' visibility='default' filepath='include/linux/mm_types.h' line='615' column='1'/>
+          <var-decl name='pasid' type-id='19c2251e' visibility='default' filepath='include/linux/mm_types.h' line='618' column='1'/>
         </data-member>
       </class-decl>
       <class-decl name='__anonymous_struct__' size-in-bits='192' is-struct='yes' is-anonymous='yes' visibility='default' filepath='include/linux/skbuff.h' line='726' column='1' id='e7f44007'>
@@ -146645,7 +146532,7 @@
       <pointer-type-def type-id='f9617b12' size-in-bits='64' id='e91cc304'/>
       <pointer-type-def type-id='98336dd9' size-in-bits='64' id='e91f335d'/>
       <pointer-type-def type-id='c636bb75' size-in-bits='64' id='e9204c39'/>
-      <typedef-decl name='vm_fault_t' type-id='f0981eeb' filepath='include/linux/mm_types.h' line='739' column='1' id='e9265215'/>
+      <typedef-decl name='vm_fault_t' type-id='f0981eeb' filepath='include/linux/mm_types.h' line='742' column='1' id='e9265215'/>
       <class-decl name='i3c_i2c_dev_desc' size-in-bits='256' is-struct='yes' visibility='default' filepath='include/linux/i3c/master.h' line='41' column='1' id='e92b32c3'>
         <data-member access='public' layout-offset-in-bits='0'>
           <var-decl name='node' type-id='72f469ec' visibility='default' filepath='include/linux/i3c/master.h' line='42' column='1'/>
@@ -150687,18 +150574,18 @@
           <var-decl name='bmCapabilities' type-id='8f048e17' visibility='default' filepath='include/uapi/linux/usb/cdc.h' line='90' column='1'/>
         </data-member>
       </class-decl>
-      <class-decl name='vm_special_mapping' size-in-bits='256' is-struct='yes' visibility='default' filepath='include/linux/mm_types.h' line='806' column='1' id='f0136291'>
+      <class-decl name='vm_special_mapping' size-in-bits='256' is-struct='yes' visibility='default' filepath='include/linux/mm_types.h' line='809' column='1' id='f0136291'>
         <data-member access='public' layout-offset-in-bits='0'>
-          <var-decl name='name' type-id='80f4b756' visibility='default' filepath='include/linux/mm_types.h' line='807' column='1'/>
+          <var-decl name='name' type-id='80f4b756' visibility='default' filepath='include/linux/mm_types.h' line='810' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='64'>
-          <var-decl name='pages' type-id='9f93c9da' visibility='default' filepath='include/linux/mm_types.h' line='815' column='1'/>
+          <var-decl name='pages' type-id='9f93c9da' visibility='default' filepath='include/linux/mm_types.h' line='818' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='128'>
-          <var-decl name='fault' type-id='24e78d82' visibility='default' filepath='include/linux/mm_types.h' line='821' column='1'/>
+          <var-decl name='fault' type-id='24e78d82' visibility='default' filepath='include/linux/mm_types.h' line='824' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='192'>
-          <var-decl name='mremap' type-id='46d78c8b' visibility='default' filepath='include/linux/mm_types.h' line='825' column='1'/>
+          <var-decl name='mremap' type-id='46d78c8b' visibility='default' filepath='include/linux/mm_types.h' line='828' column='1'/>
         </data-member>
       </class-decl>
       <pointer-type-def type-id='a9918a4d' size-in-bits='64' id='f0150b1d'/>
@@ -152914,12 +152801,12 @@
         <return type-id='95e97e5e'/>
       </function-type>
       <pointer-type-def type-id='b4f14516' size-in-bits='64' id='f3cdf15c'/>
-      <class-decl name='core_thread' size-in-bits='128' is-struct='yes' visibility='default' filepath='include/linux/mm_types.h' line='416' column='1' id='f3d147c3'>
+      <class-decl name='core_thread' size-in-bits='128' is-struct='yes' visibility='default' filepath='include/linux/mm_types.h' line='419' column='1' id='f3d147c3'>
         <data-member access='public' layout-offset-in-bits='0'>
-          <var-decl name='task' type-id='f23e2572' visibility='default' filepath='include/linux/mm_types.h' line='417' column='1'/>
+          <var-decl name='task' type-id='f23e2572' visibility='default' filepath='include/linux/mm_types.h' line='420' column='1'/>
         </data-member>
         <data-member access='public' layout-offset-in-bits='64'>
-          <var-decl name='next' type-id='740b5503' visibility='default' filepath='include/linux/mm_types.h' line='418' column='1'/>
+          <var-decl name='next' type-id='740b5503' visibility='default' filepath='include/linux/mm_types.h' line='421' column='1'/>
         </data-member>
       </class-decl>
       <pointer-type-def type-id='46af63cb' size-in-bits='64' id='f3d2e9a7'/>
@@ -166894,12 +166781,12 @@
         <parameter type-id='10cfb911' name='new' filepath='kernel/cred.c' line='537' column='1'/>
         <return type-id='48b5725f'/>
       </function-decl>
-      <function-decl name='acc_ctrlrequest' mangled-name='acc_ctrlrequest' filepath='drivers/usb/gadget/function/f_accessory.c' line='965' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='acc_ctrlrequest'>
-        <parameter type-id='2a895c01' name='cdev' filepath='drivers/usb/gadget/function/f_accessory.c' line='965' column='1'/>
-        <parameter type-id='5b4bef1f' name='ctrl' filepath='drivers/usb/gadget/function/f_accessory.c' line='966' column='1'/>
+      <function-decl name='acc_ctrlrequest' mangled-name='acc_ctrlrequest' filepath='drivers/usb/gadget/function/f_accessory.c' line='966' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='acc_ctrlrequest'>
+        <parameter type-id='2a895c01' name='cdev' filepath='drivers/usb/gadget/function/f_accessory.c' line='966' column='1'/>
+        <parameter type-id='5b4bef1f' name='ctrl' filepath='drivers/usb/gadget/function/f_accessory.c' line='967' column='1'/>
         <return type-id='95e97e5e'/>
       </function-decl>
-      <function-decl name='acc_disconnect' mangled-name='acc_disconnect' filepath='drivers/usb/gadget/function/f_accessory.c' line='1399' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='acc_disconnect'>
+      <function-decl name='acc_disconnect' mangled-name='acc_disconnect' filepath='drivers/usb/gadget/function/f_accessory.c' line='1400' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='acc_disconnect'>
         <return type-id='48b5725f'/>
       </function-decl>
       <function-decl name='access_process_vm' mangled-name='access_process_vm' filepath='mm/memory.c' line='5508' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='access_process_vm'>
@@ -176875,6 +176762,17 @@
         <parameter type-id='b50a4934' name='legacy_dai_naming' filepath='sound/soc/soc-devres.c' line='28' column='1'/>
         <return type-id='1c936db9'/>
       </function-decl>
+      <function-decl name='devm_spi_mem_dirmap_create' mangled-name='devm_spi_mem_dirmap_create' filepath='drivers/spi/spi-mem.c' line='601' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='devm_spi_mem_dirmap_create'>
+        <parameter type-id='fa0b179b' name='dev' filepath='drivers/spi/spi-mem.c' line='601' column='1'/>
+        <parameter type-id='33dc3b1b' name='mem' filepath='drivers/spi/spi-mem.c' line='601' column='1'/>
+        <parameter type-id='1de3f3e7' name='info' filepath='drivers/spi/spi-mem.c' line='602' column='1'/>
+        <return type-id='4f4f2d55'/>
+      </function-decl>
+      <function-decl name='devm_spi_mem_dirmap_destroy' mangled-name='devm_spi_mem_dirmap_destroy' filepath='drivers/spi/spi-mem.c' line='642' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='devm_spi_mem_dirmap_destroy'>
+        <parameter type-id='fa0b179b' name='dev' filepath='drivers/spi/spi-mem.c' line='642' column='1'/>
+        <parameter type-id='4f4f2d55' name='desc' filepath='drivers/spi/spi-mem.c' line='643' column='1'/>
+        <return type-id='48b5725f'/>
+      </function-decl>
       <function-decl name='devm_spi_register_controller' mangled-name='devm_spi_register_controller' filepath='drivers/spi/spi.c' line='2966' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='devm_spi_register_controller'>
         <parameter type-id='fa0b179b' name='dev' filepath='drivers/spi/spi.c' line='2966' column='1'/>
         <parameter type-id='f22e4524' name='ctlr' filepath='drivers/spi/spi.c' line='2967' column='1'/>
@@ -184949,8 +184847,8 @@
         <parameter type-id='bcfe6314' name='_path' filepath='fs/fs_parser.c' line='146' column='1'/>
         <return type-id='95e97e5e'/>
       </function-decl>
-      <var-decl name='fs_overflowgid' type-id='95e97e5e' mangled-name='fs_overflowgid' visibility='default' filepath='kernel/sys.c' line='154' column='1' elf-symbol-id='fs_overflowgid'/>
-      <var-decl name='fs_overflowuid' type-id='95e97e5e' mangled-name='fs_overflowuid' visibility='default' filepath='kernel/sys.c' line='153' column='1' elf-symbol-id='fs_overflowuid'/>
+      <var-decl name='fs_overflowgid' type-id='95e97e5e' mangled-name='fs_overflowgid' visibility='default' filepath='kernel/sys.c' line='155' column='1' elf-symbol-id='fs_overflowgid'/>
+      <var-decl name='fs_overflowuid' type-id='95e97e5e' mangled-name='fs_overflowuid' visibility='default' filepath='kernel/sys.c' line='154' column='1' elf-symbol-id='fs_overflowuid'/>
       <function-decl name='fs_param_is_blob' mangled-name='fs_param_is_blob' filepath='fs/fs_parser.c' line='264' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='fs_param_is_blob'>
         <parameter type-id='e27a9d68' name='log' filepath='fs/fs_parser.c' line='264' column='1'/>
         <parameter type-id='8d4f223b' name='p' filepath='fs/fs_parser.c' line='264' column='1'/>
@@ -202877,8 +202775,8 @@
         <parameter type-id='7359adad' name='timeout' filepath='kernel/sched/wait_bit.c' line='70' column='1'/>
         <return type-id='95e97e5e'/>
       </function-decl>
-      <var-decl name='overflowgid' type-id='95e97e5e' mangled-name='overflowgid' visibility='default' filepath='kernel/sys.c' line='143' column='1' elf-symbol-id='overflowgid'/>
-      <var-decl name='overflowuid' type-id='95e97e5e' mangled-name='overflowuid' visibility='default' filepath='kernel/sys.c' line='142' column='1' elf-symbol-id='overflowuid'/>
+      <var-decl name='overflowgid' type-id='95e97e5e' mangled-name='overflowgid' visibility='default' filepath='kernel/sys.c' line='144' column='1' elf-symbol-id='overflowgid'/>
+      <var-decl name='overflowuid' type-id='95e97e5e' mangled-name='overflowuid' visibility='default' filepath='kernel/sys.c' line='143' column='1' elf-symbol-id='overflowuid'/>
       <function-decl name='override_creds' mangled-name='override_creds' filepath='kernel/cred.c' line='558' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='override_creds'>
         <parameter type-id='bc33861a' name='new' filepath='kernel/cred.c' line='558' column='1'/>
         <return type-id='bc33861a'/>
@@ -217513,6 +217411,18 @@
         <parameter type-id='1dc6a898' name='bus_num' filepath='drivers/spi/spi.c' line='3091' column='1'/>
         <return type-id='f22e4524'/>
       </function-decl>
+      <function-decl name='spi_controller_dma_map_mem_op_data' mangled-name='spi_controller_dma_map_mem_op_data' filepath='drivers/spi/spi-mem.c' line='35' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_controller_dma_map_mem_op_data'>
+        <parameter type-id='f22e4524' name='ctlr' filepath='drivers/spi/spi-mem.c' line='35' column='1'/>
+        <parameter type-id='10593a44' name='op' filepath='drivers/spi/spi-mem.c' line='36' column='1'/>
+        <parameter type-id='4adb0e6a' name='sgt' filepath='drivers/spi/spi-mem.c' line='37' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='spi_controller_dma_unmap_mem_op_data' mangled-name='spi_controller_dma_unmap_mem_op_data' filepath='drivers/spi/spi-mem.c' line='81' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_controller_dma_unmap_mem_op_data'>
+        <parameter type-id='f22e4524' name='ctlr' filepath='drivers/spi/spi-mem.c' line='81' column='1'/>
+        <parameter type-id='10593a44' name='op' filepath='drivers/spi/spi-mem.c' line='82' column='1'/>
+        <parameter type-id='4adb0e6a' name='sgt' filepath='drivers/spi/spi-mem.c' line='83' column='1'/>
+        <return type-id='48b5725f'/>
+      </function-decl>
       <function-decl name='spi_controller_resume' mangled-name='spi_controller_resume' filepath='drivers/spi/spi.c' line='3055' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_controller_resume'>
         <parameter type-id='f22e4524' name='ctlr' filepath='drivers/spi/spi.c' line='3055' column='1'/>
         <return type-id='95e97e5e'/>
@@ -217546,6 +217456,77 @@
       <function-decl name='spi_get_next_queued_message' mangled-name='spi_get_next_queued_message' filepath='drivers/spi/spi.c' line='1782' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_get_next_queued_message'>
         <parameter type-id='f22e4524' name='ctlr' filepath='drivers/spi/spi.c' line='1782' column='1'/>
         <return type-id='bb7889ed'/>
+      </function-decl>
+      <function-decl name='spi_mem_adjust_op_size' mangled-name='spi_mem_adjust_op_size' filepath='drivers/spi/spi-mem.c' line='442' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_adjust_op_size'>
+        <parameter type-id='33dc3b1b' name='mem' filepath='drivers/spi/spi-mem.c' line='442' column='1'/>
+        <parameter type-id='1cf47bfb' name='op' filepath='drivers/spi/spi-mem.c' line='442' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='spi_mem_default_supports_op' mangled-name='spi_mem_default_supports_op' filepath='drivers/spi/spi-mem.c' line='173' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_default_supports_op'>
+        <parameter type-id='33dc3b1b' name='mem' filepath='drivers/spi/spi-mem.c' line='173' column='1'/>
+        <parameter type-id='10593a44' name='op' filepath='drivers/spi/spi-mem.c' line='174' column='1'/>
+        <return type-id='b50a4934'/>
+      </function-decl>
+      <function-decl name='spi_mem_dirmap_create' mangled-name='spi_mem_dirmap_create' filepath='drivers/spi/spi-mem.c' line='522' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_dirmap_create'>
+        <parameter type-id='33dc3b1b' name='mem' filepath='drivers/spi/spi-mem.c' line='522' column='1'/>
+        <parameter type-id='1de3f3e7' name='info' filepath='drivers/spi/spi-mem.c' line='523' column='1'/>
+        <return type-id='4f4f2d55'/>
+      </function-decl>
+      <function-decl name='spi_mem_dirmap_destroy' mangled-name='spi_mem_dirmap_destroy' filepath='drivers/spi/spi-mem.c' line='570' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_dirmap_destroy'>
+        <parameter type-id='4f4f2d55' name='desc' filepath='drivers/spi/spi-mem.c' line='570' column='1'/>
+        <return type-id='48b5725f'/>
+      </function-decl>
+      <function-decl name='spi_mem_dirmap_read' mangled-name='spi_mem_dirmap_read' filepath='drivers/spi/spi-mem.c' line='666' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_dirmap_read'>
+        <parameter type-id='4f4f2d55' name='desc' filepath='drivers/spi/spi-mem.c' line='666' column='1'/>
+        <parameter type-id='91ce1af9' name='offs' filepath='drivers/spi/spi-mem.c' line='667' column='1'/>
+        <parameter type-id='b59d7dce' name='len' filepath='drivers/spi/spi-mem.c' line='667' column='1'/>
+        <parameter type-id='eaa32e2f' name='buf' filepath='drivers/spi/spi-mem.c' line='667' column='1'/>
+        <return type-id='79a0948f'/>
+      </function-decl>
+      <function-decl name='spi_mem_dirmap_write' mangled-name='spi_mem_dirmap_write' filepath='drivers/spi/spi-mem.c' line='712' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_dirmap_write'>
+        <parameter type-id='4f4f2d55' name='desc' filepath='drivers/spi/spi-mem.c' line='712' column='1'/>
+        <parameter type-id='91ce1af9' name='offs' filepath='drivers/spi/spi-mem.c' line='713' column='1'/>
+        <parameter type-id='b59d7dce' name='len' filepath='drivers/spi/spi-mem.c' line='713' column='1'/>
+        <parameter type-id='eaa32e2f' name='buf' filepath='drivers/spi/spi-mem.c' line='713' column='1'/>
+        <return type-id='79a0948f'/>
+      </function-decl>
+      <function-decl name='spi_mem_driver_register_with_owner' mangled-name='spi_mem_driver_register_with_owner' filepath='drivers/spi/spi-mem.c' line='887' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_driver_register_with_owner'>
+        <parameter type-id='a31786f0' name='memdrv' filepath='drivers/spi/spi-mem.c' line='887' column='1'/>
+        <parameter type-id='2730d015' name='owner' filepath='drivers/spi/spi-mem.c' line='888' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='spi_mem_driver_unregister' mangled-name='spi_mem_driver_unregister' filepath='drivers/spi/spi-mem.c' line='904' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_driver_unregister'>
+        <parameter type-id='a31786f0' name='memdrv' filepath='drivers/spi/spi-mem.c' line='904' column='1'/>
+        <return type-id='48b5725f'/>
+      </function-decl>
+      <function-decl name='spi_mem_dtr_supports_op' mangled-name='spi_mem_dtr_supports_op' filepath='drivers/spi/spi-mem.c' line='163' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_dtr_supports_op'>
+        <parameter type-id='33dc3b1b' name='mem' filepath='drivers/spi/spi-mem.c' line='163' column='1'/>
+        <parameter type-id='10593a44' name='op' filepath='drivers/spi/spi-mem.c' line='164' column='1'/>
+        <return type-id='b50a4934'/>
+      </function-decl>
+      <function-decl name='spi_mem_exec_op' mangled-name='spi_mem_exec_op' filepath='drivers/spi/spi-mem.c' line='299' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_exec_op'>
+        <parameter type-id='33dc3b1b' name='mem' filepath='drivers/spi/spi-mem.c' line='299' column='1'/>
+        <parameter type-id='10593a44' name='op' filepath='drivers/spi/spi-mem.c' line='299' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='spi_mem_get_name' mangled-name='spi_mem_get_name' filepath='drivers/spi/spi-mem.c' line='421' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_get_name'>
+        <parameter type-id='33dc3b1b' name='mem' filepath='drivers/spi/spi-mem.c' line='421' column='1'/>
+        <return type-id='80f4b756'/>
+      </function-decl>
+      <function-decl name='spi_mem_poll_status' mangled-name='spi_mem_poll_status' filepath='drivers/spi/spi-mem.c' line='782' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_poll_status'>
+        <parameter type-id='33dc3b1b' name='mem' filepath='drivers/spi/spi-mem.c' line='782' column='1'/>
+        <parameter type-id='10593a44' name='op' filepath='drivers/spi/spi-mem.c' line='783' column='1'/>
+        <parameter type-id='1dc6a898' name='mask' filepath='drivers/spi/spi-mem.c' line='784' column='1'/>
+        <parameter type-id='1dc6a898' name='match' filepath='drivers/spi/spi-mem.c' line='784' column='1'/>
+        <parameter type-id='7359adad' name='initial_delay_us' filepath='drivers/spi/spi-mem.c' line='785' column='1'/>
+        <parameter type-id='7359adad' name='polling_delay_us' filepath='drivers/spi/spi-mem.c' line='786' column='1'/>
+        <parameter type-id='1dc6a898' name='timeout_ms' filepath='drivers/spi/spi-mem.c' line='787' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='spi_mem_supports_op' mangled-name='spi_mem_supports_op' filepath='drivers/spi/spi-mem.c' line='239' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_mem_supports_op'>
+        <parameter type-id='33dc3b1b' name='mem' filepath='drivers/spi/spi-mem.c' line='239' column='1'/>
+        <parameter type-id='10593a44' name='op' filepath='drivers/spi/spi-mem.c' line='239' column='1'/>
+        <return type-id='b50a4934'/>
       </function-decl>
       <function-decl name='spi_new_ancillary_device' mangled-name='spi_new_ancillary_device' filepath='drivers/spi/spi.c' line='2199' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='spi_new_ancillary_device'>
         <parameter type-id='e90f4666' name='spi' filepath='drivers/spi/spi.c' line='2199' column='1'/>
