@@ -989,6 +989,7 @@
       <elf-symbol name='alloc_canfd_skb' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xdbec8865'/>
       <elf-symbol name='alloc_chrdev_region' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xe3ec2f2b'/>
       <elf-symbol name='alloc_contig_range' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x73abb180'/>
+      <elf-symbol name='alloc_ep_req' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x416d893a'/>
       <elf-symbol name='alloc_etherdev_mqs' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x8df1e551'/>
       <elf-symbol name='alloc_io_pgtable_ops' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x5bdbba72'/>
       <elf-symbol name='alloc_iova' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xbd6e713e'/>
@@ -1353,6 +1354,7 @@
       <elf-symbol name='clk_hw_is_enabled' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x288df40'/>
       <elf-symbol name='clk_hw_is_prepared' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xd1bbe378'/>
       <elf-symbol name='clk_hw_register' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xf5dcb517'/>
+      <elf-symbol name='clk_hw_register_clkdev' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x8dbe3388'/>
       <elf-symbol name='clk_hw_register_composite' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xaa5b95b1'/>
       <elf-symbol name='clk_hw_register_fixed_factor' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x989d7ce1'/>
       <elf-symbol name='clk_hw_round_rate' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x903f1dd1'/>
@@ -3700,6 +3702,7 @@
       <elf-symbol name='kmemdup_nul' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xb3f548ad'/>
       <elf-symbol name='kmsg_dump_get_buffer' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xee518148'/>
       <elf-symbol name='kmsg_dump_get_line' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x4f2c996d'/>
+      <elf-symbol name='kmsg_dump_reason_str' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x989074ff'/>
       <elf-symbol name='kmsg_dump_register' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x6c5ad0cd'/>
       <elf-symbol name='kmsg_dump_rewind' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x480305ca'/>
       <elf-symbol name='kmsg_dump_unregister' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xda0947de'/>
@@ -4887,6 +4890,7 @@
       <elf-symbol name='pskb_expand_head' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x7f577cb4'/>
       <elf-symbol name='pskb_trim_rcsum_slow' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x7f3f9f3'/>
       <elf-symbol name='pstore_register' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xc16c2411'/>
+      <elf-symbol name='pstore_type_to_name' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xa5d7c388'/>
       <elf-symbol name='pstore_unregister' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x26d459cf'/>
       <elf-symbol name='ptp_clock_event' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xd3ba9a3e'/>
       <elf-symbol name='ptp_clock_index' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x98fd9c2f'/>
@@ -101888,7 +101892,7 @@
         </data-member>
       </class-decl>
       <pointer-type-def type-id='4e13c9d9' size-in-bits='64' id='d064f511'/>
-      <class-decl name='device_private' size-in-bits='1728' is-struct='yes' visibility='default' filepath='drivers/base/power/../base.h' line='88' column='1' id='d066d157'>
+      <class-decl name='device_private' size-in-bits='1728' is-struct='yes' visibility='default' filepath='drivers/base/base.h' line='88' column='1' id='d066d157'>
         <data-member access='public' layout-offset-in-bits='0'>
           <var-decl name='klist_children' type-id='6160a6ce' visibility='default' filepath='drivers/base/base.h' line='89' column='1'/>
         </data-member>
@@ -134064,6 +134068,11 @@
         <parameter type-id='3eb7c31c' name='gfp_mask' filepath='mm/page_alloc.c' line='9476' column='1'/>
         <return type-id='95e97e5e'/>
       </function-decl>
+      <function-decl name='alloc_ep_req' mangled-name='alloc_ep_req' filepath='drivers/usb/gadget/u_f.c' line='14' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='alloc_ep_req'>
+        <parameter type-id='63a08bf7' name='ep' filepath='drivers/usb/gadget/u_f.c' line='14' column='1'/>
+        <parameter type-id='b59d7dce' name='len' filepath='drivers/usb/gadget/u_f.c' line='14' column='1'/>
+        <return type-id='1a494567'/>
+      </function-decl>
       <function-decl name='alloc_etherdev_mqs' mangled-name='alloc_etherdev_mqs' filepath='net/ethernet/eth.c' line='390' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='alloc_etherdev_mqs'>
         <parameter type-id='95e97e5e' name='sizeof_priv' filepath='net/ethernet/eth.c' line='390' column='1'/>
         <parameter type-id='f0981eeb' name='txqs' filepath='net/ethernet/eth.c' line='390' column='1'/>
@@ -136031,6 +136040,12 @@
       <function-decl name='clk_hw_register' mangled-name='clk_hw_register' filepath='drivers/clk/clk.c' line='4069' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='clk_hw_register'>
         <parameter type-id='fa0b179b' name='dev' filepath='drivers/clk/clk.c' line='4069' column='1'/>
         <parameter type-id='3aaeef89' name='hw' filepath='drivers/clk/clk.c' line='4069' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='clk_hw_register_clkdev' mangled-name='clk_hw_register_clkdev' filepath='drivers/clk/clkdev.c' line='340' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='clk_hw_register_clkdev'>
+        <parameter type-id='3aaeef89' name='hw' filepath='drivers/clk/clkdev.c' line='340' column='1'/>
+        <parameter type-id='80f4b756' name='con_id' filepath='drivers/clk/clkdev.c' line='340' column='1'/>
+        <parameter type-id='80f4b756' name='dev_id' filepath='drivers/clk/clkdev.c' line='341' column='1'/>
         <return type-id='95e97e5e'/>
       </function-decl>
       <function-decl name='clk_hw_register_composite' mangled-name='clk_hw_register_composite' filepath='drivers/clk/clk-composite.c' line='320' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='clk_hw_register_composite'>
@@ -148373,6 +148388,10 @@
         <parameter type-id='78c01427' name='len' filepath='kernel/printk/printk.c' line='3513' column='1'/>
         <return type-id='b50a4934'/>
       </function-decl>
+      <function-decl name='kmsg_dump_reason_str' mangled-name='kmsg_dump_reason_str' filepath='kernel/printk/printk.c' line='3445' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='kmsg_dump_reason_str'>
+        <parameter type-id='48f4c0e2' name='reason' filepath='kernel/printk/printk.c' line='3445' column='1'/>
+        <return type-id='80f4b756'/>
+      </function-decl>
       <function-decl name='kmsg_dump_register' mangled-name='kmsg_dump_register' filepath='kernel/printk/printk.c' line='3395' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='kmsg_dump_register'>
         <parameter type-id='a83d0951' name='dumper' filepath='kernel/printk/printk.c' line='3395' column='1'/>
         <return type-id='95e97e5e'/>
@@ -154430,6 +154449,10 @@
       <function-decl name='pstore_register' mangled-name='pstore_register' filepath='fs/pstore/platform.c' line='562' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='pstore_register'>
         <parameter type-id='54ec2a4d' name='psi' filepath='fs/pstore/platform.c' line='562' column='1'/>
         <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='pstore_type_to_name' mangled-name='pstore_type_to_name' filepath='fs/pstore/platform.c' line='114' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='pstore_type_to_name'>
+        <parameter type-id='164fc982' name='type' filepath='fs/pstore/platform.c' line='114' column='1'/>
+        <return type-id='80f4b756'/>
       </function-decl>
       <function-decl name='pstore_unregister' mangled-name='pstore_unregister' filepath='fs/pstore/platform.c' line='629' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='pstore_unregister'>
         <parameter type-id='54ec2a4d' name='psi' filepath='fs/pstore/platform.c' line='629' column='1'/>
