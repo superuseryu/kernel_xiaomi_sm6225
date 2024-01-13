@@ -594,7 +594,7 @@ int z_erofs_map_blocks_iter(struct inode *inode,
 		.map = map,
 	};
 	int err = 0;
-	unsigned int lclusterbits, endoff;
+	unsigned int lclusterbits, endoff, afmt;
 	unsigned long initial_lcn;
 	unsigned long long ofs, end;
 
@@ -666,12 +666,22 @@ int z_erofs_map_blocks_iter(struct inode *inode,
 	if (err)
 		goto out;
 
-	if (m.headtype == Z_EROFS_VLE_CLUSTER_TYPE_PLAIN)
+	if (m.headtype == Z_EROFS_VLE_CLUSTER_TYPE_PLAIN) {
 		map->m_algorithmformat = Z_EROFS_COMPRESSION_SHIFTED;
-	else if (m.headtype == Z_EROFS_VLE_CLUSTER_TYPE_HEAD2)
-		map->m_algorithmformat = vi->z_algorithmtype[1];
-	else
-		map->m_algorithmformat = vi->z_algorithmtype[0];
+	} else {
+		unsigned int afmt = m.headtype == Z_EROFS_VLE_CLUSTER_TYPE_HEAD2 ?
+				    vi->z_algorithmtype[1] :
+				    vi->z_algorithmtype[0];
+
+		if (!(EROFS_I_SB(inode)->available_compr_algs & (1 << afmt))) {
+			erofs_err(inode->i_sb,
+				  "inconsistent algorithmtype %u for nid %llu",
+				  afmt, vi->nid);
+			err = -EFSCORRUPTED;
+			goto unmap_out;
+		}
+		map->m_algorithmformat = afmt;
+	}
 
 	if ((flags & EROFS_GET_BLOCKS_FIEMAP) ||
 	    ((flags & EROFS_GET_BLOCKS_READMORE) &&
