@@ -401,6 +401,12 @@ static int erofs_read_superblock(struct super_block *sb)
 		goto out;
 	}
 
+	/*
+	 * Legacy !compr_cfgs images only carry LZ4; preset the bitmap so
+	 * per-file algorithmformat checks stay consistent.
+	 */
+	sbi->available_compr_algs = 1 << Z_EROFS_COMPRESSION_LZ4;
+
 	/* parse on-disk compression configurations */
 	if (erofs_sb_has_compr_cfgs(sbi))
 		ret = erofs_load_compr_cfgs(sb, dsb);
