@@ -575,10 +575,18 @@ struct sched_entity {
 		u8 _bore_pad;
 	});
 	ANDROID_KABI_USE(3, u64 min_slice);
-	ANDROID_KABI_USE(4, unsigned char custom_slice);
+	ANDROID_KABI_USE(4, struct {
+		u8 sched_delayed:1;
+		u8 rel_deadline:1;
+		u8 custom_slice:1;
+	});
 #else /* !CONFIG_SCHED_BORE */
 	ANDROID_KABI_USE(3, u64 min_slice);
-	ANDROID_KABI_USE(4, unsigned char custom_slice);
+	ANDROID_KABI_USE(4, struct {
+		u8 sched_delayed:1;
+		u8 rel_deadline:1;
+		u8 custom_slice:1;
+	});
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 #endif /* CONFIG_SCHED_BORE */
@@ -1538,7 +1546,9 @@ struct task_struct {
 	ANDROID_KABI_USE(1, struct {
 		/* Save user-dumpable when mm goes away */
 		unsigned	user_dumpable:1;
-		});
+		/* schedstat: 5bb4039f77a68 hot-task flag (KABI-invisible) */
+		unsigned	sched_task_hot:1;
+	});
 
 #ifdef CONFIG_SCHED_BORE
 	/*
@@ -2244,6 +2254,11 @@ static inline void set_task_cpu(struct task_struct *p, unsigned int cpu)
 }
 
 #endif /* CONFIG_SMP */
+
+static inline bool task_is_runnable(struct task_struct *p)
+{
+	return p->on_rq && !p->se.sched_delayed;
+}
 
 extern bool sched_task_on_rq(struct task_struct *p);
 extern unsigned long get_wchan(struct task_struct *p);

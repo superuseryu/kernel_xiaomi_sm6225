@@ -45,6 +45,15 @@ SCHED_FEAT(PREEMPT_SHORT, true)
 SCHED_FEAT(NEXT_BUDDY, false)
 
 /*
+ * Allow completely ignoring cfs_rq->next; which can be set from various
+ * places:
+ *   - NEXT_BUDDY (wakeup preemption)
+ *   - yield_to_task()
+ *   - cgroup dequeue / pick
+ */
+SCHED_FEAT(PICK_BUDDY, true)
+
+/*
  * Prefer to schedule the task that ran last (when we did
  * wake-preempt) as that likely will touch the same data, increases
  * cache locality.
@@ -186,3 +195,24 @@ SCHED_FEAT(LATENCY_WARN, false)
 
 SCHED_FEAT(ALT_PERIOD, true)
 SCHED_FEAT(BASE_SLICE, true)
+
+/*
+ * Delayed dequeue:
+ *
+ * Delayed dequeue is the practice of leaving an entity on the runqueue
+ * until it has positive lag — it competes for a little time to burn off
+ * its negative lag. Entities that are dequeued with negative lag stay
+ * queued (sched_delayed) and get dequeued for real once their lag turns
+ * positive or they are picked again.
+ *
+ * DELAY_ZERO clips the lag on dequeue (or wakeup) to 0.
+ */
+/*
+ * Delayed dequeue is fully plumbed but kept off by default: SM6225 KMI
+ * contract with vendor ROM modules means a live behavioral switch goes
+ * through the debugfs knob first (soak on-device) before flipping the
+ * default. DELAY_ZERO clips the lag on dequeue (or wakeup) to 0 and only
+ * matters while DELAY_DEQUEUE is enabled.
+ */
+SCHED_FEAT(DELAY_DEQUEUE, false)
+SCHED_FEAT(DELAY_ZERO, false)
