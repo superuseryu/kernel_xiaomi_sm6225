@@ -1454,7 +1454,7 @@ void walt_cfs_enqueue_task(struct rq *rq, struct task_struct *p)
 		return;
 
 	wts->mvp_prio = mvp_prio;
-	walt_cfs_insert_mvp_task(wrq, wts, task_running(rq, p));
+	walt_cfs_insert_mvp_task(wrq, wts, task_on_cpu(rq, p));
 
 	/*
 	 * We inserted the task at the appropriate position. Take the
@@ -1502,7 +1502,7 @@ void walt_cfs_tick(struct rq *rq)
 	 * If the current is not MVP means, we have to re-schedule to
 	 * see if we can run any other task including MVP tasks.
 	 */
-	if ((wrq->mvp_tasks.next != &wts->mvp_list) && rq->cfs.h_nr_running > 1)
+	if ((wrq->mvp_tasks.next != &wts->mvp_list) && rq->cfs.h_nr_queued > 1)
 		resched_curr(rq);
 
 out:
