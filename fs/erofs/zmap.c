@@ -696,6 +696,8 @@ unmap_out:
 		kunmap_atomic(m.kaddr);
 
 out:
+	if (err)
+		map->m_llen = 0;
 	erofs_dbg("%s, m_la %llu m_pa %llu m_llen %llu m_plen %llu m_flags 0%o",
 		  __func__, map->m_la, map->m_pa,
 		  map->m_llen, map->m_plen, map->m_flags);
