@@ -1377,6 +1377,142 @@ static void comp_algorithm_set(struct zram *zram, u32 prio, const char *alg)
 	zram->comp_algs[prio] = alg;
 }
 
+static void comp_params_reset(struct zram *zram, u32 prio)
+{
+	struct zcomp_params *params = &zram->params[prio];
+
+	params->level = ZCOMP_PARAM_NO_LEVEL;
+}
+
+static void zram_comp_params_reset(struct zram *zram)
+{
+	u32 prio;
+
+	for (prio = ZRAM_PRIMARY_COMP; prio < ZRAM_MAX_COMPS; prio++)
+		comp_params_reset(zram, prio);
+}
+
+static int comp_params_store(struct zram *zram, u32 prio, s32 level)
+{
+	comp_params_reset(zram, prio);
+
+	zram->params[prio].level = level;
+	return 0;
+}
+
+static ssize_t algorithm_params_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct zram *zram = dev_to_zram(dev);
+	s32 prio, len = 0;
+
+	down_read(&zram->init_lock);
+
+	for (prio = ZRAM_PRIMARY_COMP; prio < ZRAM_MAX_COMPS; prio++) {
+		struct zcomp_params *params = &zram->params[prio];
+
+		if (!zram->comp_algs[prio])
+			continue;
+
+		len += scnprintf(buf + len, PAGE_SIZE - len - 2,
+				 "priority %d algorithm %s level %d\n",
+				 prio, zram->comp_algs[prio],
+				 params->level);
+	}
+	up_read(&zram->init_lock);
+
+	return len;
+}
+
+static ssize_t algorithm_params_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t len)
+{
+	s32 prio = ZRAM_PRIMARY_COMP, level = ZCOMP_PARAM_NO_LEVEL;
+	char *args, *param = NULL, *val = NULL, *algo = NULL;
+	struct zram *zram = dev_to_zram(dev);
+	bool prio_param = false;
+	int ret;
+
+	args = skip_spaces(buf);
+	while (*args) {
+		args = next_arg(args, &param, &val);
+
+		if (!val || !*val)
+			return -EINVAL;
+
+		if (!strcmp(param, "priority")) {
+			ret = kstrtoint(val, 10, &prio);
+			if (ret)
+				return ret;
+			prio_param = true;
+			continue;
+		}
+
+		if (!strcmp(param, "level")) {
+			ret = kstrtoint(val, 10, &level);
+			if (ret)
+				return ret;
+			continue;
+		}
+
+		if (!strcmp(param, "algo")) {
+			algo = val;
+			continue;
+		}
+
+		/*
+		 * [ port: dictionary support comes with F3; accept-and-ignore
+		 *   for now so user scripts are forward compatible ]
+		 */
+		if (!strcmp(param, "dict"))
+			continue;
+	}
+
+	/* Only algo parameter given, lookup by algo name */
+	if (algo && !prio_param) {
+		s32 p;
+
+		prio = -EINVAL;
+		for (p = ZRAM_PRIMARY_COMP; p < ZRAM_MAX_COMPS; p++) {
+			if (!zram->comp_algs[p])
+				continue;
+
+			if (!strcmp(zram->comp_algs[p], algo)) {
+				prio = p;
+				break;
+			}
+		}
+	}
+
+	/* Both algo and priority parameters given, validate them */
+	if (algo && prio_param) {
+		if (prio < ZRAM_PRIMARY_COMP || prio >= ZRAM_MAX_COMPS)
+			return -EINVAL;
+		/* No algo at given priority */
+		if (!zram->comp_algs[prio])
+			return -EINVAL;
+		/* A different algo at given priority */
+		if (strcmp(zram->comp_algs[prio], algo))
+			return -EINVAL;
+	}
+
+	if (prio < ZRAM_PRIMARY_COMP || prio >= ZRAM_MAX_COMPS)
+		return -EINVAL;
+
+	down_write(&zram->init_lock);
+	if (init_done(zram)) {
+		up_write(&zram->init_lock);
+		return -EBUSY;
+	}
+
+	ret = comp_params_store(zram, prio, level);
+	up_write(&zram->init_lock);
+
+	return ret ? ret : len;
+}
+
+static DEVICE_ATTR_RW(algorithm_params);
+
 #ifdef CONFIG_ZRAM_MULTI_COMP
 u8 __read_mostly sysctl_zram_recomp_immediate = 0;
 
@@ -2780,12 +2916,9 @@ static void zram_destroy_comps(struct zram *zram)
 		zram->comps[prio] = NULL;
 		if (comp)
 			zcomp_destroy(comp);
-
-		/* Reset params to their defaults */
-		zram->params[prio].level = ZCOMP_PARAM_NO_LEVEL;
-		zram->params[prio].dict = NULL;
-		zram->params[prio].dict_sz = 0;
 	}
+
+	zram_comp_params_reset(zram);
 }
 
 static void zram_reset_device(struct zram *zram)
@@ -2819,6 +2952,7 @@ static void zram_reset_device(struct zram *zram)
 	set_capacity_and_notify(zram->disk, 0);
 	part_stat_set_all(zram->disk->part0, 0);
 
+	zram_comp_params_reset(zram);
 	comp_algorithm_set(zram, ZRAM_PRIMARY_COMP, default_compressor);
 	if (default_recompressor)
 		comp_algorithm_set(zram, ZRAM_SECONDARY_COMP, default_recompressor);
@@ -3062,6 +3196,7 @@ static struct attribute *zram_disk_attrs[] = {
 	&dev_attr_new.attr,
 	&dev_attr_max_comp_streams.attr,
 	&dev_attr_comp_algorithm.attr,
+	&dev_attr_algorithm_params.attr,
 #ifdef CONFIG_ZRAM_MULTI_COMP
 	&dev_attr_recomp_algorithm.attr,
 	&dev_attr_recompress.attr,
@@ -3157,6 +3292,7 @@ static int zram_add(void)
 	 * visible and comp_algs[ZRAM_PRIMARY_COMP] must not be NULL.
 	 * (Upstream f364cdeb3893 / 6.12.y 843d366ff197.)
 	 */
+	zram_comp_params_reset(zram);
 	comp_algorithm_set(zram, ZRAM_PRIMARY_COMP, default_compressor);
 
 	/* Actual capacity set using syfs (/sys/block/zram<id>/disksize */
