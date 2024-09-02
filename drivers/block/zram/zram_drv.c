@@ -23,6 +23,7 @@
 
 #include <linux/module.h>
 #include <linux/kernel.h>
+#include <linux/kernel_read_file.h>
 #include <linux/bio.h>
 #include <linux/bitops.h>
 #include <linux/blkdev.h>
@@ -1381,7 +1382,10 @@ static void comp_params_reset(struct zram *zram, u32 prio)
 {
 	struct zcomp_params *params = &zram->params[prio];
 
+	vfree(params->dict);
 	params->level = ZCOMP_PARAM_NO_LEVEL;
+	params->dict_sz = 0;
+	params->dict = NULL;
 }
 
 static void zram_comp_params_reset(struct zram *zram)
@@ -1392,10 +1396,31 @@ static void zram_comp_params_reset(struct zram *zram)
 		comp_params_reset(zram, prio);
 }
 
-static int comp_params_store(struct zram *zram, u32 prio, s32 level)
+static int comp_params_store(struct zram *zram, u32 prio, s32 level,
+			     const char *dict_path)
 {
+	ssize_t sz = 0;
+
 	comp_params_reset(zram, prio);
 
+	if (dict_path) {
+		/*
+		 * [ port: F3 - dictionary is loaded by reference; the raw
+		 *   bytes stay owned by zram->params[prio].dict until the
+		 *   next comp_params_reset(). READING_POLICY is this tree's
+		 *   name for upstream's READING_POLICY; size clamped at
+		 *   INT_MAX like 6.12 (6a559ecd6e7e). ]
+		 */
+		sz = kernel_read_file_from_path(dict_path, 0,
+						&zram->params[prio].dict,
+						INT_MAX,
+						NULL,
+						READING_POLICY);
+		if (sz < 0)
+			return -EINVAL;
+	}
+
+	zram->params[prio].dict_sz = sz;
 	zram->params[prio].level = level;
 	return 0;
 }
@@ -1415,9 +1440,9 @@ static ssize_t algorithm_params_show(struct device *dev,
 			continue;
 
 		len += scnprintf(buf + len, PAGE_SIZE - len - 2,
-				 "priority %d algorithm %s level %d\n",
+				 "priority %d algorithm %s level %d dict %zu\n",
 				 prio, zram->comp_algs[prio],
-				 params->level);
+				 params->level, params->dict_sz);
 	}
 	up_read(&zram->init_lock);
 
@@ -1428,7 +1453,7 @@ static ssize_t algorithm_params_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t len)
 {
 	s32 prio = ZRAM_PRIMARY_COMP, level = ZCOMP_PARAM_NO_LEVEL;
-	char *args, *param = NULL, *val = NULL, *algo = NULL;
+	char *args, *param = NULL, *val = NULL, *algo = NULL, *dict_path = NULL;
 	struct zram *zram = dev_to_zram(dev);
 	bool prio_param = false;
 	int ret;
@@ -1460,12 +1485,9 @@ static ssize_t algorithm_params_store(struct device *dev,
 			continue;
 		}
 
-		/*
-		 * [ port: dictionary support comes with F3; accept-and-ignore
-		 *   for now so user scripts are forward compatible ]
-		 */
+		/* [ port: dictionary path, 6a559ecd6e7e ] */
 		if (!strcmp(param, "dict"))
-			continue;
+			dict_path = val;
 	}
 
 	/* Only algo parameter given, lookup by algo name */
@@ -1505,7 +1527,7 @@ static ssize_t algorithm_params_store(struct device *dev,
 		return -EBUSY;
 	}
 
-	ret = comp_params_store(zram, prio, level);
+	ret = comp_params_store(zram, prio, level, dict_path);
 	up_write(&zram->init_lock);
 
 	return ret ? ret : len;

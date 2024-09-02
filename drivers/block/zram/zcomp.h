@@ -14,6 +14,11 @@
  * This data is kept per-comp and is shared among execution contexts.
  */
 struct zcomp_params {
+	/*
+	 * [ port: F3 - raw dictionary bytes, loaded by reference; filled by
+	 *   comp_params_store() from kernel_read_file_from_path() only on
+	 *   an uninitialized device. ]
+	 */
 	void *dict;
 	size_t dict_sz;
 	s32 level;
