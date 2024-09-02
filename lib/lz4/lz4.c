@@ -1631,6 +1631,7 @@ int LZ4_compress_fast_extState(void *state, const char *source, char *dest,
 		}
 	}
 }
+EXPORT_SYMBOL(LZ4_compress_fast_extState);
 
 /**
  * LZ4_compress_fast_extState_fastReset() :
@@ -1732,6 +1733,7 @@ int LZ4_compress_fast(const char *src, char *dest, int srcSize, int dstCapacity,
 #endif
 	return result;
 }
+EXPORT_SYMBOL(LZ4_compress_fast);
 
 int LZ4_compress_default(const char *src, char *dst, int srcSize,
 			 int dstCapacity, void *wrkmem)
@@ -3039,6 +3041,7 @@ int LZ4_decompress_safe(const char *source, char *dest, int compressedSize,
 				      maxDecompressedSize, decode_full_block,
 				      noDict, (BYTE *)dest, NULL, 0);
 }
+EXPORT_SYMBOL(LZ4_decompress_safe);
 
 LZ4_FORCE_O2
 int LZ4_decompress_safe_partial(const char *src, char *dst, int compressedSize,
