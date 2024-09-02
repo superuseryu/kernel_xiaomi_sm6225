@@ -2034,7 +2034,8 @@ static int __zram_read_from_zspool(struct zram *zram, struct page *page,
 		ret = 0;
 	} else {
 		dst = kmap_atomic(page);
-		ret = zcomp_decompress(zstrm, src, size, dst);
+		ret = zcomp_decompress(zram->comps[zram_get_priority(zram, index)],
+				       zstrm, src, size, dst);
 		kunmap_atomic(dst);
 		zcomp_stream_put(zram->comps[zram_get_priority(zram, index)]);
 	}
@@ -2137,7 +2138,7 @@ compress_again:
 
 		zstrm = zcomp_stream_get(zram->comps[prio]);
 		src = kmap_atomic(page);
-		ret = zcomp_compress(zstrm, src, &comp_len);
+		ret = zcomp_compress(zram->comps[prio], zstrm, src, &comp_len);
 		kunmap_atomic(src);
 
 		if (unlikely(ret)) {
@@ -2362,7 +2363,8 @@ static int zram_recompress(struct zram *zram, u32 index, struct page *page,
 		num_recomps++;
 		zstrm = zcomp_stream_get(zram->comps[prio]);
 		src = kmap_atomic(page);
-		ret = zcomp_compress(zstrm, src, &comp_len_new);
+		ret = zcomp_compress(zram->comps[prio], zstrm, src,
+				     &comp_len_new);
 		kunmap_atomic(src);
 
 		if (ret) {
@@ -2776,9 +2778,13 @@ static void zram_destroy_comps(struct zram *zram)
 		struct zcomp *comp = zram->comps[prio];
 
 		zram->comps[prio] = NULL;
-		if (!comp)
-			continue;
-		zcomp_destroy(comp);
+		if (comp)
+			zcomp_destroy(comp);
+
+		/* Reset params to their defaults */
+		zram->params[prio].level = ZCOMP_PARAM_NO_LEVEL;
+		zram->params[prio].dict = NULL;
+		zram->params[prio].dict_sz = 0;
 	}
 }
 
@@ -2865,7 +2871,8 @@ static ssize_t disksize_store(struct device *dev,
 		if (!zram->comp_algs[prio])
 			continue;
 
-		comp = zcomp_create(zram->comp_algs[prio]);
+		comp = zcomp_create(zram->comp_algs[prio],
+				    &zram->params[prio]);
 		if (IS_ERR(comp)) {
 			pr_err("Cannot initialise %s compressing backend\n",
 			       zram->comp_algs[prio]);
@@ -3109,6 +3116,14 @@ static int zram_add(void)
 	zram = kzalloc(sizeof(struct zram), GFP_KERNEL);
 	if (!zram)
 		return -ENOMEM;
+
+	/*
+	 * [ port: upstream zram_add() initialises per-comp params to
+	 * ZCOMP_PARAM_NO_LEVEL before any comp is created; do the same
+	 * so backend setup_params() always sees a defined level. ]
+	 */
+	for (device_id = 0; device_id < ZRAM_MAX_COMPS; device_id++)
+		zram->params[device_id].level = ZCOMP_PARAM_NO_LEVEL;
 
 	ret = idr_alloc(&zram_index_idr, zram, 0, 0, GFP_KERNEL);
 	if (ret < 0)
