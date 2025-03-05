@@ -234,6 +234,7 @@
       <elf-symbol name='__mdiobus_register' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xc75f462d'/>
       <elf-symbol name='__mdiobus_write' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x41182107'/>
       <elf-symbol name='__media_device_register' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x93da7b57'/>
+      <elf-symbol name='__media_device_usb_init' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x1ed81510'/>
       <elf-symbol name='__media_entity_setup_link' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xc8aeb94'/>
       <elf-symbol name='__memcat_p' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xd64ed259'/>
       <elf-symbol name='__memcpy_fromio' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x5d112304'/>
@@ -973,6 +974,7 @@
       <elf-symbol name='__usb_create_hcd' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x6470ae92'/>
       <elf-symbol name='__usb_get_extra_descriptor' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xd36760ef'/>
       <elf-symbol name='__usecs_to_jiffies' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xf1969a8e'/>
+      <elf-symbol name='__v4l2_ctrl_grab' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x8e7dd426'/>
       <elf-symbol name='__v4l2_ctrl_modify_range' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x5eba623'/>
       <elf-symbol name='__v4l2_ctrl_s_ctrl' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xba0e6683'/>
       <elf-symbol name='__v4l2_ctrl_s_ctrl_compound' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x165aa2b4'/>
@@ -3777,6 +3779,8 @@
       <elf-symbol name='ipv6_find_hdr' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x51dd5d3e'/>
       <elf-symbol name='ipv6_select_ident' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x6f40c2b6'/>
       <elf-symbol name='ipv6_skip_exthdr' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xa3abf63'/>
+      <elf-symbol name='ir_raw_encode_carrier' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xb5516017'/>
+      <elf-symbol name='ir_raw_encode_scancode' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xf446074f'/>
       <elf-symbol name='ir_raw_event_handle' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xca089568'/>
       <elf-symbol name='ir_raw_event_store' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xfcf29c34'/>
       <elf-symbol name='ir_raw_event_store_edge' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x2021164d'/>
@@ -6015,6 +6019,7 @@
       <elf-symbol name='snd_card_add_dev_attr' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x222f9a0e'/>
       <elf-symbol name='snd_card_disconnect' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x34c018a3'/>
       <elf-symbol name='snd_card_free' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x337ed4c8'/>
+      <elf-symbol name='snd_card_free_when_closed' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x2c9a4e0a'/>
       <elf-symbol name='snd_card_new' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xf745d0c3'/>
       <elf-symbol name='snd_card_ref' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x6243510f'/>
       <elf-symbol name='snd_card_register' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xbda8d304'/>
@@ -7098,15 +7103,18 @@
       <elf-symbol name='uuid_gen' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x69e683de'/>
       <elf-symbol name='uuid_parse' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xb67fec0e'/>
       <elf-symbol name='v4l2_compat_ioctl32' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x25e6118b'/>
+      <elf-symbol name='v4l2_ctrl_activate' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x63385b0f'/>
       <elf-symbol name='v4l2_ctrl_add_handler' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xf09e1161'/>
       <elf-symbol name='v4l2_ctrl_auto_cluster' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x71637514'/>
       <elf-symbol name='v4l2_ctrl_cluster' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xe98b49f5'/>
       <elf-symbol name='v4l2_ctrl_find' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x230e396c'/>
       <elf-symbol name='v4l2_ctrl_g_ctrl' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xe2cafb73'/>
       <elf-symbol name='v4l2_ctrl_g_ctrl_int64' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xd4d85469'/>
+      <elf-symbol name='v4l2_ctrl_get_menu' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x315de2cf'/>
       <elf-symbol name='v4l2_ctrl_get_name' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x32d43420'/>
       <elf-symbol name='v4l2_ctrl_handler_free' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x1b369a1a'/>
       <elf-symbol name='v4l2_ctrl_handler_init_class' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x179cbe5d'/>
+      <elf-symbol name='v4l2_ctrl_handler_log_status' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x5f35e7ee'/>
       <elf-symbol name='v4l2_ctrl_handler_setup' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x470e7e06'/>
       <elf-symbol name='v4l2_ctrl_log_status' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x91bea495'/>
       <elf-symbol name='v4l2_ctrl_new_custom' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xd4e0b8c7'/>
@@ -7115,6 +7123,8 @@
       <elf-symbol name='v4l2_ctrl_new_std_menu' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x23502199'/>
       <elf-symbol name='v4l2_ctrl_new_std_menu_items' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x66970720'/>
       <elf-symbol name='v4l2_ctrl_poll' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xd6e0d794'/>
+      <elf-symbol name='v4l2_ctrl_query_fill' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x89e3897d'/>
+      <elf-symbol name='v4l2_ctrl_radio_filter' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x1060897e'/>
       <elf-symbol name='v4l2_ctrl_request_complete' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xa09737e6'/>
       <elf-symbol name='v4l2_ctrl_request_setup' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x4369617c'/>
       <elf-symbol name='v4l2_ctrl_subdev_log_status' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xffd3b550'/>
@@ -7184,6 +7194,7 @@
       <elf-symbol name='v4l2_m2m_try_schedule' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x871d6100'/>
       <elf-symbol name='v4l2_m2m_unregister_media_controller' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xf13ff84d'/>
       <elf-symbol name='v4l2_match_dv_timings' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xd034392d'/>
+      <elf-symbol name='v4l2_mc_create_media_graph' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x8a7a4248'/>
       <elf-symbol name='v4l2_pipeline_link_notify' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x1438b646'/>
       <elf-symbol name='v4l2_s_ctrl' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0xf1e72563'/>
       <elf-symbol name='v4l2_s_parm_cap' type='func-type' binding='global-binding' visibility='default-visibility' is-defined='yes' crc='0x76d887ab'/>
@@ -9341,7 +9352,7 @@
         <subrange length='16' type-id='7ff19f0f' id='848d0938'/>
       </array-type-def>
       <function-type size-in-bits='64' id='0300abda'>
-        <parameter type-id='184ff936'/>
+        <parameter type-id='184ff936' name='ctrl'/>
         <return type-id='b50a4934'/>
       </function-type>
       <pointer-type-def type-id='ea2ebeac' size-in-bits='64' id='03054cfa'/>
@@ -132198,6 +132209,13 @@
         <parameter type-id='2730d015' name='owner' filepath='drivers/media/mc/mc-device.c' line='733' column='1'/>
         <return type-id='95e97e5e'/>
       </function-decl>
+      <function-decl name='__media_device_usb_init' mangled-name='__media_device_usb_init' filepath='drivers/media/mc/mc-device.c' line='876' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='__media_device_usb_init'>
+        <parameter type-id='e2929c1c' name='mdev' filepath='drivers/media/mc/mc-device.c' line='876' column='1'/>
+        <parameter type-id='25e60cb2' name='udev' filepath='drivers/media/mc/mc-device.c' line='877' column='1'/>
+        <parameter type-id='80f4b756' name='board_name' filepath='drivers/media/mc/mc-device.c' line='878' column='1'/>
+        <parameter type-id='80f4b756' name='driver_name' filepath='drivers/media/mc/mc-device.c' line='879' column='1'/>
+        <return type-id='48b5725f'/>
+      </function-decl>
       <function-decl name='__media_entity_setup_link' mangled-name='__media_entity_setup_link' filepath='drivers/media/mc/mc-entity.c' line='831' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='__media_entity_setup_link'>
         <parameter type-id='b4de78ea' name='link' filepath='drivers/media/mc/mc-entity.c' line='831' column='1'/>
         <parameter type-id='19c2251e' name='flags' filepath='drivers/media/mc/mc-entity.c' line='831' column='1'/>
@@ -137358,6 +137376,11 @@
       <function-decl name='__usecs_to_jiffies' mangled-name='__usecs_to_jiffies' filepath='kernel/time/time.c' line='563' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='__usecs_to_jiffies'>
         <parameter type-id='20f5f452' name='u' filepath='kernel/time/time.c' line='563' column='1'/>
         <return type-id='7359adad'/>
+      </function-decl>
+      <function-decl name='__v4l2_ctrl_grab' mangled-name='__v4l2_ctrl_grab' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1795' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='__v4l2_ctrl_grab'>
+        <parameter type-id='4b8b2cf3' name='ctrl' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1795' column='1'/>
+        <parameter type-id='b50a4934' name='grabbed' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1795' column='1'/>
+        <return type-id='48b5725f'/>
       </function-decl>
       <function-decl name='__v4l2_ctrl_modify_range' mangled-name='__v4l2_ctrl_modify_range' filepath='drivers/media/v4l2-core/v4l2-ctrls-api.c' line='883' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='__v4l2_ctrl_modify_range'>
         <parameter type-id='4b8b2cf3' name='ctrl' filepath='drivers/media/v4l2-core/v4l2-ctrls-api.c' line='883' column='1'/>
@@ -152120,6 +152143,17 @@
         <return type-id='95e97e5e'/>
       </function-decl>
       <var-decl name='ipv6_stub' type-id='ab989fa8' mangled-name='ipv6_stub' visibility='default' filepath='net/ipv6/addrconf_core.c' line='207' column='1' elf-symbol-id='ipv6_stub'/>
+      <function-decl name='ir_raw_encode_carrier' mangled-name='ir_raw_encode_carrier' filepath='drivers/media/rc/rc-ir-raw.c' line='592' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='ir_raw_encode_carrier'>
+        <parameter type-id='17862576' name='protocol' filepath='drivers/media/rc/rc-ir-raw.c' line='592' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='ir_raw_encode_scancode' mangled-name='ir_raw_encode_scancode' filepath='drivers/media/rc/rc-ir-raw.c' line='521' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='ir_raw_encode_scancode'>
+        <parameter type-id='17862576' name='protocol' filepath='drivers/media/rc/rc-ir-raw.c' line='521' column='1'/>
+        <parameter type-id='19c2251e' name='scancode' filepath='drivers/media/rc/rc-ir-raw.c' line='521' column='1'/>
+        <parameter type-id='4a06e68e' name='events' filepath='drivers/media/rc/rc-ir-raw.c' line='522' column='1'/>
+        <parameter type-id='f0981eeb' name='max' filepath='drivers/media/rc/rc-ir-raw.c' line='522' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
       <function-decl name='ir_raw_event_handle' mangled-name='ir_raw_event_handle' filepath='drivers/media/rc/rc-ir-raw.c' line='229' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='ir_raw_event_handle'>
         <parameter type-id='75ae4804' name='dev' filepath='drivers/media/rc/rc-ir-raw.c' line='229' column='1'/>
         <return type-id='48b5725f'/>
@@ -163625,6 +163659,10 @@
         <parameter type-id='52704eb7' name='card' filepath='sound/core/init.c' line='642' column='1'/>
         <return type-id='95e97e5e'/>
       </function-decl>
+      <function-decl name='snd_card_free_when_closed' mangled-name='snd_card_free_when_closed' filepath='sound/core/init.c' line='619' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='snd_card_free_when_closed'>
+        <parameter type-id='52704eb7' name='card' filepath='sound/core/init.c' line='619' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
       <function-decl name='snd_card_new' mangled-name='snd_card_new' filepath='sound/core/init.c' line='163' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='snd_card_new'>
         <parameter type-id='fa0b179b' name='parent' filepath='sound/core/init.c' line='163' column='1'/>
         <parameter type-id='95e97e5e' name='idx' filepath='sound/core/init.c' line='163' column='1'/>
@@ -169226,6 +169264,11 @@
         <parameter type-id='7359adad' name='arg' filepath='drivers/media/v4l2-core/v4l2-compat-ioctl32.c' line='1234' column='1'/>
         <return type-id='bd54fe1a'/>
       </function-decl>
+      <function-decl name='v4l2_ctrl_activate' mangled-name='v4l2_ctrl_activate' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1775' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_ctrl_activate'>
+        <parameter type-id='4b8b2cf3' name='ctrl' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1775' column='1'/>
+        <parameter type-id='b50a4934' name='active' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1775' column='1'/>
+        <return type-id='48b5725f'/>
+      </function-decl>
       <function-decl name='v4l2_ctrl_add_handler' mangled-name='v4l2_ctrl_add_handler' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1548' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_ctrl_add_handler'>
         <parameter type-id='2b59fa5e' name='hdl' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1548' column='1'/>
         <parameter type-id='2b59fa5e' name='add' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1549' column='1'/>
@@ -169258,6 +169301,10 @@
         <parameter type-id='4b8b2cf3' name='ctrl' filepath='drivers/media/v4l2-core/v4l2-ctrls-api.c' line='818' column='1'/>
         <return type-id='9b7c55ef'/>
       </function-decl>
+      <function-decl name='v4l2_ctrl_get_menu' mangled-name='v4l2_ctrl_get_menu' filepath='drivers/media/v4l2-core/v4l2-ctrls-defs.c' line='17' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_ctrl_get_menu'>
+        <parameter type-id='19c2251e' name='id' filepath='drivers/media/v4l2-core/v4l2-ctrls-defs.c' line='17' column='1'/>
+        <return type-id='13956559'/>
+      </function-decl>
       <function-decl name='v4l2_ctrl_get_name' mangled-name='v4l2_ctrl_get_name' filepath='drivers/media/v4l2-core/v4l2-ctrls-defs.c' line='742' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_ctrl_get_name'>
         <parameter type-id='19c2251e' name='id' filepath='drivers/media/v4l2-core/v4l2-ctrls-defs.c' line='742' column='1'/>
         <return type-id='80f4b756'/>
@@ -169272,6 +169319,11 @@
         <parameter type-id='a57283f9' name='key' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='950' column='1'/>
         <parameter type-id='80f4b756' name='name' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='950' column='1'/>
         <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='v4l2_ctrl_handler_log_status' mangled-name='v4l2_ctrl_handler_log_status' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1897' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_ctrl_handler_log_status'>
+        <parameter type-id='2b59fa5e' name='hdl' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1897' column='1'/>
+        <parameter type-id='80f4b756' name='prefix' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1898' column='1'/>
+        <return type-id='48b5725f'/>
       </function-decl>
       <function-decl name='v4l2_ctrl_handler_setup' mangled-name='v4l2_ctrl_handler_setup' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1855' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_ctrl_handler_setup'>
         <parameter type-id='2b59fa5e' name='hdl' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1855' column='1'/>
@@ -169330,6 +169382,18 @@
         <parameter type-id='77e79a4b' name='file' filepath='drivers/media/v4l2-core/v4l2-ctrls-api.c' line='1216' column='1'/>
         <parameter type-id='f0acc909' name='wait' filepath='drivers/media/v4l2-core/v4l2-ctrls-api.c' line='1216' column='1'/>
         <return type-id='8f254b08'/>
+      </function-decl>
+      <function-decl name='v4l2_ctrl_query_fill' mangled-name='v4l2_ctrl_query_fill' filepath='drivers/media/v4l2-core/v4l2-common.c' line='65' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_ctrl_query_fill'>
+        <parameter type-id='69a3afa7' name='qctrl' filepath='drivers/media/v4l2-core/v4l2-common.c' line='65' column='1'/>
+        <parameter type-id='a7832498' name='_min' filepath='drivers/media/v4l2-core/v4l2-common.c' line='65' column='1'/>
+        <parameter type-id='a7832498' name='_max' filepath='drivers/media/v4l2-core/v4l2-common.c' line='65' column='1'/>
+        <parameter type-id='a7832498' name='_step' filepath='drivers/media/v4l2-core/v4l2-common.c' line='65' column='1'/>
+        <parameter type-id='a7832498' name='_def' filepath='drivers/media/v4l2-core/v4l2-common.c' line='65' column='1'/>
+        <return type-id='95e97e5e'/>
+      </function-decl>
+      <function-decl name='v4l2_ctrl_radio_filter' mangled-name='v4l2_ctrl_radio_filter' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1583' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_ctrl_radio_filter'>
+        <parameter type-id='184ff936' name='ctrl' filepath='drivers/media/v4l2-core/v4l2-ctrls-core.c' line='1583' column='1'/>
+        <return type-id='b50a4934'/>
       </function-decl>
       <function-decl name='v4l2_ctrl_request_complete' mangled-name='v4l2_ctrl_request_complete' filepath='drivers/media/v4l2-core/v4l2-ctrls-request.c' line='324' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_ctrl_request_complete'>
         <parameter type-id='ac429605' name='req' filepath='drivers/media/v4l2-core/v4l2-ctrls-request.c' line='324' column='1'/>
@@ -169690,6 +169754,10 @@
         <parameter type-id='f0981eeb' name='pclock_delta' filepath='drivers/media/v4l2-core/v4l2-dv-timings.c' line='269' column='1'/>
         <parameter type-id='b50a4934' name='match_reduced_fps' filepath='drivers/media/v4l2-core/v4l2-dv-timings.c' line='269' column='1'/>
         <return type-id='b50a4934'/>
+      </function-decl>
+      <function-decl name='v4l2_mc_create_media_graph' mangled-name='v4l2_mc_create_media_graph' filepath='drivers/media/v4l2-core/v4l2-mc.c' line='22' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_mc_create_media_graph'>
+        <parameter type-id='e2929c1c' name='mdev' filepath='drivers/media/v4l2-core/v4l2-mc.c' line='22' column='1'/>
+        <return type-id='95e97e5e'/>
       </function-decl>
       <function-decl name='v4l2_pipeline_link_notify' mangled-name='v4l2_pipeline_link_notify' filepath='drivers/media/v4l2-core/v4l2-mc.c' line='556' column='1' visibility='default' binding='global' size-in-bits='64' elf-symbol-id='v4l2_pipeline_link_notify'>
         <parameter type-id='b4de78ea' name='link' filepath='drivers/media/v4l2-core/v4l2-mc.c' line='556' column='1'/>
