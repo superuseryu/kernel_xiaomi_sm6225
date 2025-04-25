@@ -533,18 +533,24 @@ void cpufreq_disable_fast_switch(struct cpufreq_policy *policy)
 EXPORT_SYMBOL_GPL(cpufreq_disable_fast_switch);
 
 static unsigned int __resolve_freq(struct cpufreq_policy *policy,
-		unsigned int target_freq, unsigned int relation,
-		unsigned int *idx_p)
+				   unsigned int target_freq,
+				   unsigned int min, unsigned int max,
+				   unsigned int relation, unsigned int *idx_p)
 {
 	unsigned int idx;
 	unsigned int old_target_freq = target_freq;
 
 	trace_android_vh_cpufreq_resolve_freq(policy, &target_freq, old_target_freq);
 
+	target_freq = clamp_val(target_freq, min, max);
+
 	if (!policy->freq_table)
 		return target_freq;
 
-	idx = cpufreq_frequency_table_target(policy, target_freq, relation);
+	idx = cpufreq_frequency_table_target(policy, target_freq, min, max,
+					     relation);
+	policy->cached_resolved_idx = idx;
+	policy->cached_target_freq = target_freq;
 	if (idx_p)
 		*idx_p = idx;
 
@@ -580,10 +586,8 @@ unsigned int cpufreq_driver_resolve_freq(struct cpufreq_policy *policy,
 	if (unlikely(min > max))
 		min = max;
 
-	policy->cached_target_freq = __resolve_freq(policy,
-		clamp_val(target_freq, min, max), CPUFREQ_RELATION_L,
-		&policy->cached_resolved_idx);
-	return policy->cached_target_freq;
+	return __resolve_freq(policy, target_freq, min, max,
+			      CPUFREQ_RELATION_L, NULL);
 }
 EXPORT_SYMBOL_GPL(cpufreq_driver_resolve_freq);
 
@@ -2319,8 +2323,8 @@ int __cpufreq_driver_target(struct cpufreq_policy *policy,
 	if (cpufreq_disabled())
 		return -ENODEV;
 
-	target_freq = clamp_val(target_freq, policy->min, policy->max);
-	target_freq = __resolve_freq(policy, target_freq, relation, &idx);
+	target_freq = __resolve_freq(policy, target_freq, policy->min,
+				     policy->max, relation, &idx);
 
 	trace_android_vh_cpufreq_target(policy, &target_freq, old_target_freq);
 
@@ -2610,9 +2614,10 @@ static int cpufreq_set_policy(struct cpufreq_policy *policy,
 	 * concurrently by cpufreq_driver_resolve_freq() during the update.
 	 */
 	WRITE_ONCE(policy->max, __resolve_freq(policy, new_data.max,
+					       new_data.min, new_data.max,
 					       CPUFREQ_RELATION_H, NULL));
-	new_data.min = __resolve_freq(policy, new_data.min,
-				      CPUFREQ_RELATION_L, NULL);
+	new_data.min = __resolve_freq(policy, new_data.min, new_data.min,
+				      new_data.max, CPUFREQ_RELATION_L, NULL);
 	WRITE_ONCE(policy->min, new_data.min > policy->max ?
 				   policy->max : new_data.min);
 	trace_cpu_frequency_limits(policy);

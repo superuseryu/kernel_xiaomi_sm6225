@@ -1456,8 +1456,12 @@ static unsigned int rfx_target_freq(struct rfx_policy *p, unsigned long util,
 
 		if (round_down || ascent_snap) {
 			int idx_h = cpufreq_frequency_table_target(pol, freq,
+								   pol->min,
+								   pol->max,
 								   CPUFREQ_RELATION_H);
 			int idx_l = cpufreq_frequency_table_target(pol, freq,
+								   pol->min,
+								   pol->max,
 								   CPUFREQ_RELATION_L);
 
 			if (idx_h >= 0 && idx_l >= 0) {

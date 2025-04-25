@@ -416,7 +416,7 @@ static long disable_limit_store(struct device *dev,
 
 	struct qcom_cpufreq_data *c = container_of(attr, struct qcom_cpufreq_data, disable_limit_attr);
 
-	ret = sscanf(buf, "%d", &c->disable_dcvsh_freq_limit);
+	ret = sscanf(buf, "%lu", &c->disable_dcvsh_freq_limit);
 
 	if (ret == 0) {
 		ret = -EINVAL;
