@@ -100,6 +100,7 @@ struct rb_node **f2fs_lookup_rb_tree_for_insert(struct f2fs_sb_info *sbi,
 			*leftmost = false;
 		} else {
 			f2fs_bug_on(sbi, 1);
+			return NULL;
 		}
 	}
 
@@ -513,6 +514,18 @@ static struct extent_node *__insert_extent_tree(struct f2fs_sb_info *sbi,
 
 	p = f2fs_lookup_rb_tree_for_insert(sbi, &et->root, &parent,
 						ei->fofs, &leftmost);
+	/*
+	 * Port note: unlike upstream (which walks the tree inline in
+	 * __insert_extent_tree), this base keeps the walk in
+	 * f2fs_lookup_rb_tree_for_insert(), so the upstream in-loop
+	 * corruption log has no scope here; f2fs_bug_on() above already
+	 * warns (WARN_ON + SBI_NEED_FSCK) when CONFIG_F2FS_CHECK_FS=n.
+	 */
+	if (unlikely(!p)) {
+		f2fs_err(sbi, "%s: corrupted extent tree, fofs %u",
+				__func__, ei->fofs);
+		return NULL;
+	}
 do_insert:
 	en = __attach_extent_node(sbi, et, ei, parent, p, leftmost);
 	if (!en)
