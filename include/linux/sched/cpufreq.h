@@ -35,4 +35,8 @@ static inline unsigned long map_util_perf(unsigned long util)
 }
 #endif /* CONFIG_CPU_FREQ */
 
+unsigned long rfx_get_uclamp_min_gki515(int cpu);
+unsigned long rfx_get_uclamp_max_gki515(int cpu);
+int rfx_setattr_sugov_gki515(struct task_struct *t);
+
 #endif /* _LINUX_SCHED_CPUFREQ_H */

@@ -243,8 +243,6 @@ static void __dwc3_set_mode(struct work_struct *work)
 		}
 		break;
 	case DWC3_GCTL_PRTCAP_DEVICE:
-		dwc3_core_soft_reset(dwc);
-
 		dwc3_event_buffers_setup(dwc);
 
 		if (dwc->usb2_phy)

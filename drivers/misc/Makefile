@@ -62,6 +62,7 @@ obj-$(CONFIG_HISI_HIKEY_USB)	+= hisi_hikey_usb.o
 obj-$(CONFIG_HI6421V600_IRQ)	+= hi6421v600-irq.o
 obj-$(CONFIG_UID_SYS_STATS)	+= uid_sys_stats.o
 obj-$(CONFIG_OPEN_DICE)		+= open-dice.o
+obj-$(CONFIG_ENCORE_FAS)		+= encore_fas/
 # BSP.System - 2022.4.2 - add simtray status
 obj-$(CONFIG_SIMTRAY_STATUS) += simtray/
 obj-$(CONFIG_ANT_CHECK)         += ant_check.o

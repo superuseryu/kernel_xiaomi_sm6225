@@ -30,6 +30,17 @@ suspend_state_t pm_suspend_target_state;
 #define list_for_each_entry_rcu_locked(pos, head, member) \
 	list_for_each_entry_rcu(pos, head, member, \
 		srcu_read_lock_held(&wakeup_srcu))
+
+#ifdef CONFIG_BOEFFLA_WL_BLOCKER
+#include "boeffla_wl_blocker.h"
+
+char list_wl_search[LENGTH_LIST_WL_SEARCH] = {0};
+bool wl_blocker_active = false;
+bool wl_blocker_debug = false;
+
+static void wakeup_source_deactivate(struct wakeup_source *ws);
+#endif
+
 /*
  * If set, the suspend/hibernate code will abort transitions to a sleep state
  * if wakeup events are registered during or immediately before the transition.
@@ -611,13 +622,78 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 	trace_wakeup_source_activate(ws->name, cec);
 }
 
+#ifdef CONFIG_BOEFFLA_WL_BLOCKER
+/* Pure predicate, no side effects: safe for the diagnostic walkers, which run
+ * under SRCU without ws->lock. */
+static bool wl_blocker_listed(struct wakeup_source *ws)
+{
+	char needle[128];
+	int length;
+
+	if (!ws || !wl_blocker_active)
+		return false;
+
+	/* Whole ';'-delimited token. The search string is delimited at both
+	 * ends, so ";name;" matches the first and last entry too. A bare
+	 * substring test also blocked any name contained in a longer listed
+	 * entry -- unlisted blocks that no list edit could undo. */
+	length = strlen(ws->name);
+	if (length < 1 || (size_t)length + 3 > sizeof(needle))
+		return false;	/* over-long name: fail safe, do not block */
+
+	scnprintf(needle, sizeof(needle), ";%s;", ws->name);
+
+	return strstr(list_wl_search, needle) != NULL;
+}
+
+// AP: Function to check if a wakelock is on the wakelock blocker list
+static bool check_for_block(struct wakeup_source *ws, bool hard)
+{
+	if (!ws)
+		return false;
+
+	// if debug mode on, print every wakelock requested
+	if (wl_blocker_debug)
+		printk("Boeffla WL blocker: %s requested\n", ws->name);
+
+	/* A hard event is a system wake signal (power key, wake IRQ) that must
+	 * abort an in-flight suspend. Never block one, whatever the list says. */
+	if (hard)
+		return false;
+
+	if (!wl_blocker_listed(ws))
+		return false;
+
+	// wake lock is in list, print it if debug mode on
+	if (wl_blocker_debug)
+		printk("Boeffla WL blocker: %s blocked\n", ws->name);
+
+	// if it is currently active, deactivate it immediately + log in debug mode
+	if (ws->active) {
+		wakeup_source_deactivate(ws);
+
+		if (wl_blocker_debug)
+			printk("Boeffla WL blocker: %s killed\n", ws->name);
+	}
+
+	// finally block it
+	return true;
+}
+#endif
+
 /**
  * wakeup_source_report_event - Report wakeup event using the given source.
  * @ws: Wakeup source to report the event for.
  * @hard: If set, abort suspends in progress and wake up from suspend-to-idle.
+ *
+ * Returns true if the event was suppressed by the wakelock blocker.
  */
-static void wakeup_source_report_event(struct wakeup_source *ws, bool hard)
+static bool wakeup_source_report_event(struct wakeup_source *ws, bool hard)
 {
+#ifdef CONFIG_BOEFFLA_WL_BLOCKER
+	if (check_for_block(ws, hard))	// AP: check if wakelock is on wakelock blocker list
+		return true;
+#endif
 	ws->event_count++;
 	/* This is racy, but the counter is approximate anyway. */
 	if (events_check_enabled)
@@ -628,6 +704,8 @@ static void wakeup_source_report_event(struct wakeup_source *ws, bool hard)
 
 	if (hard)
 		pm_system_wakeup();
+
+	return false;
 }
 
 /**
@@ -833,7 +911,12 @@ void pm_wakeup_ws_event(struct wakeup_source *ws, unsigned int msec, bool hard)
 
 	spin_lock_irqsave(&ws->lock, flags);
 
-	wakeup_source_report_event(ws, hard);
+	/* A blocked event must not arm the timer: the source is already down, so
+	 * pm_wakeup_timer_fn() would only wake a CPU to find nothing active --
+	 * per-event timer churn on the sources the block list exists to
+	 * silence. */
+	if (wakeup_source_report_event(ws, hard))
+		goto unlock;
 
 	if (!msec) {
 		wakeup_source_deactivate(ws);
@@ -916,7 +999,13 @@ void pm_print_active_wakeup_sources(void)
 	list_for_each_entry_rcu_locked(ws, &wakeup_sources, entry) {
 		if (ws->active) {
 			pm_pr_dbg("active wakeup source: %s\n", ws->name);
-			active = 1;
+			pr_info("active wakeup source: %s\n", ws->name);
+#ifdef CONFIG_BOEFFLA_WL_BLOCKER
+			/* Report path: use the predicate, not check_for_block()
+			 * -- that deactivates the source. */
+			if (!wl_blocker_listed(ws))
+#endif
+				active = 1;
 		} else if (!active &&
 			   (!last_activity_ws ||
 			    ktime_to_ns(ws->last_time) >

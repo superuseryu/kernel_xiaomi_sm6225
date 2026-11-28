@@ -827,7 +827,7 @@ static bool page_referenced_one(struct page *page, struct vm_area_struct *vma,
 			if (pte_present(pteval)) {
 				trace_android_vh_look_around(&pvmw, page, vma, &referenced);
 				if (lru_gen_enabled() && pte_young(*pvmw.pte) &&
-				    !(vma->vm_flags & (VM_SEQ_READ | VM_RAND_READ))) {
+				    likely(vma_has_recency(vma))) {
 					lru_gen_look_around(&pvmw);
 					referenced++;
 				}
@@ -836,18 +836,8 @@ static bool page_referenced_one(struct page *page, struct vm_area_struct *vma,
 			}
 			young |= mmu_notifier_clear_flush_young(vma->vm_mm, address,
 								address + PAGE_SIZE);
-			if (young) {
-				/*
-				 * Don't treat a reference through
-				 * a sequentially read mapping as such.
-				 * If the page has been used in another mapping,
-				 * we will catch it; if this other mapping is
-				 * already gone, the unmap path will have set
-				 * PG_referenced or activated the page.
-				 */
-				if (likely(!(vma->vm_flags & VM_SEQ_READ)))
-					referenced++;
-			}
+			if (young)
+				referenced++;
 		} else if (IS_ENABLED(CONFIG_TRANSPARENT_HUGEPAGE)) {
 			if (pmdp_clear_flush_young_notify(vma, address,
 						pvmw.pmd))

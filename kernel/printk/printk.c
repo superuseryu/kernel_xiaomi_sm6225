@@ -31,6 +31,7 @@
 #include <linux/moduleparam.h>
 #include <linux/delay.h>
 #include <linux/smp.h>
+#include <linux/string.h>
 #include <linux/security.h>
 #include <linux/memblock.h>
 #include <linux/syscalls.h>
@@ -2142,6 +2143,65 @@ static u16 printk_sprint(char *text, u16 size, int facility,
 	return text_len;
 }
 
+
+static const char * const logspam_patterns[] = {
+	"[drm",
+	"mi_disp",
+	"android.hardware.nfc@1.2",
+	"monitor_smart_chg",
+	"wlan_hdd_send_connectivity_log_to_user",
+	"wlan_hdd_put_connectivity_logging_data",
+	"CMN_MLME",
+	"QCOM-BATT: pl_fv_vote_callback",
+	"pmb_charger: smblib_get_prop_batt_status",
+	"real_type=",
+	"BPF:[] Invalid name_offset",
+	"Invalid name_offset",
+	"wlan: [",
+	"[kworke]",
+	"[schedu]",
+	"fsm_probe",
+	"fsm_i2c_probe",
+	"aw87xxx",
+	"qcom-spmi-adc-tm5",
+	"check_userspace_service_state",
+	"smb_batt_get_prop",
+	"FCC_MAIN: effective voting",
+	"QCOM-STEPCHG",
+	"xm_charge_update_date",
+	"monitor_low_fast_strategy",
+	"QG-K:",
+	"xiaomi-fp fp_ioctl",
+	"cdsp-loader soc:qcom",
+	"mi_thermal_notifier",
+	"disagrees about version of symbol",
+	"KernelSU:",
+	"susfs:",
+	"st21nfc",
+	"pm7250b_charger",
+	"smb5_batt_get_prop",
+	"smblib_get_prop_",
+	"VBAT_BASED_RECHG_BIT",
+	"QG_WS: effective voting",
+	"ALG: cap_learning_update",
+	"[USBPD-PM]",
+	"xm_smart_chg",
+	"[ds28e30]",
+	"irq_count)-",
+	"IMlipayService",
+};
+
+static bool is_logspam_msg(const char *msg)
+{
+	size_t i;
+
+	for (i = 0; i < ARRAY_SIZE(logspam_patterns); i++) {
+		if (strstr(msg, logspam_patterns[i]) != NULL)
+			return true;
+	}
+	return false;
+}
+
 __printf(4, 0)
 int vprintk_store(int facility, int level,
 		  const struct dev_printk_info *dev_info,
@@ -2160,6 +2220,18 @@ int vprintk_store(int facility, int level,
 	u16 text_len;
 	int ret = 0;
 	u64 ts_nsec;
+	u16 filter_len;
+	char filter_buf[200];
+	enum printk_info_flags filter_flags = 0;
+	va_list args3;
+
+	/* Drop known vendor/charger/display/WLAN/KSU/KMI logspam before ringbuffer */
+	va_copy(args3, args);
+	filter_len = printk_sprint(filter_buf, sizeof(filter_buf), facility, &filter_flags, fmt, args3);
+	va_end(args3);
+	filter_buf[min_t(u16, filter_len, sizeof(filter_buf) - 1)] = '\0';
+	if (is_logspam_msg(filter_buf))
+		return 0;
 
 	/*
 	 * Since the duration of printk() can vary depending on the message

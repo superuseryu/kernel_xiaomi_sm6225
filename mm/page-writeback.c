@@ -70,7 +70,7 @@ static long ratelimit_pages = 32;
 /*
  * Start background writeback (via writeback threads) at this percentage
  */
-int dirty_background_ratio = 10;
+int dirty_background_ratio = 5;
 
 /*
  * dirty_background_bytes starts at 0 (disabled) so that it is a function of
@@ -87,7 +87,7 @@ int vm_highmem_is_dirtyable;
 /*
  * The generator of dirty data starts writeback at this percentage
  */
-int vm_dirty_ratio = 20;
+int vm_dirty_ratio = 10;
 
 /*
  * vm_dirty_bytes starts at 0 (disabled) so that it is a function of
@@ -98,14 +98,14 @@ unsigned long vm_dirty_bytes;
 /*
  * The interval between `kupdate'-style writebacks
  */
-unsigned int dirty_writeback_interval = 5 * 100; /* centiseconds */
+unsigned int dirty_writeback_interval = 250; /* centiseconds */
 
 EXPORT_SYMBOL_GPL(dirty_writeback_interval);
 
 /*
  * The longest time for which data is allowed to remain dirty
  */
-unsigned int dirty_expire_interval = 30 * 100; /* centiseconds */
+unsigned int dirty_expire_interval = 1500; /* centiseconds */
 
 /*
  * Flag that puts the machine in "laptop mode". Doubles as a timeout in jiffies:
@@ -1918,6 +1918,20 @@ void balance_dirty_pages_ratelimited(struct address_space *mapping)
 	ratelimit = current->nr_dirtied_pause;
 	if (wb->dirty_exceeded)
 		ratelimit = min(ratelimit, 32 >> (PAGE_SHIFT - 10));
+
+	/*
+	 * BACKPORT (Linux 6.12):
+	 * Fast-path: if current task has not exceeded its dirtied pause limit,
+	 * this CPU has not exceeded ratelimit_pages, and there are no accumulated
+	 * throttle leaks from exited tasks, return immediately without disabling
+	 * preemption or acquiring per-CPU pointers.
+	 */
+	if (likely(current->nr_dirtied < ratelimit &&
+		   raw_cpu_read(bdp_ratelimits) < ratelimit_pages &&
+		   raw_cpu_read(dirty_throttle_leaks) <= 0)) {
+		wb_put(wb);
+		return;
+	}
 
 	preempt_disable();
 	/*
