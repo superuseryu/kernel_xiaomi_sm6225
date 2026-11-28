@@ -253,6 +253,9 @@ config ARCH_HAS_KEEPINITRD
 config ARCH_HAS_SET_MEMORY
 	bool
 
+config ARCH_HAS_HW_PTE_YOUNG
+	bool
+
 # Select if arch has all set_direct_map_invalid/default() functions
 config ARCH_HAS_SET_DIRECT_MAP
 	bool

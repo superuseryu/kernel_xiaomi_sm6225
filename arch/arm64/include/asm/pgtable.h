@@ -1016,7 +1016,7 @@ static inline void update_mmu_cache(struct vm_area_struct *vma,
  * page after fork() + CoW for pfn mappings. We don't always have a
  * hardware-managed access flag on arm64.
  */
-#define arch_has_hw_pte_young		cpu_has_hw_af
+#define arch_has_hw_pte_young()		(true) /* Seiran: force HW AF for MGLRU MM walk on SM6225 */
 
 /*
  * Experimentally, it's cheap to set the access flag in hardware and we

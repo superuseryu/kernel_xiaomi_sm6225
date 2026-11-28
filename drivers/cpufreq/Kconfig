@@ -211,6 +211,39 @@ config CPU_FREQ_GOV_SCHEDUTIL
 
 	  If in doubt, say N.
 
+config CPU_FREQ_GOV_REFLEX
+	tristate "'reflex' cpufreq policy governor"
+	default m
+	depends on CPU_FREQ && SMP && CPU_FREQ_GOV_SCHEDUTIL
+	select CPU_FREQ_GOV_ATTR_SET
+	select IRQ_WORK
+	help
+	  This governor combines interactive-style fast ramp-up with
+	  schedutil's scheduler utilization tracking, backported for
+	  GKI 5.15 (android13-5.15-lts) / sapphire (SM6225).
+
+	  If in doubt, say M.
+
+config CPU_FREQ_DEFAULT_GOV_VORPAL
+	bool "vorpal"
+	depends on CPU_FREQ && SMP
+	select CPU_FREQ_GOV_VORPAL
+	help
+	  Use the 'vorpal' CPUFreq governor by default. Vorpal is a
+	  schedutil-derived tri-cluster governor with gaming/daily profiles.
+
+config CPU_FREQ_GOV_VORPAL
+	bool "'vorpal' cpufreq policy governor"
+	depends on CPU_FREQ && SMP
+	select CPU_FREQ_GOV_ATTR_SET
+	select IRQ_WORK
+	help
+	  Schedutil-derived governor with tri-cluster awareness, dual
+	  gaming/daily profiles, EMA util smoothing, and thermal latching.
+	  Requires the Reflex schedutil hooks (rfx_get_util_gki515).
+
+	  If in doubt, say N.
+
 comment "CPU frequency scaling drivers"
 
 config CPUFREQ_DT

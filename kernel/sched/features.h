@@ -1,16 +1,44 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
- * Only give sleepers 50% of their service deficit. This allows
- * them to run sooner, but does not allow tons of sleepers to
- * rip the spread apart.
+ * Legacy CFS sleeper credit — superseded by EEVDF's PLACE_LAG which
+ * preserves the full fairness lag across sleep, not just 50%.
+ * Kept false; no code reads it when EEVDF is active.
  */
-SCHED_FEAT(GENTLE_FAIR_SLEEPERS, true)
+SCHED_FEAT(GENTLE_FAIR_SLEEPERS, false)
 
 /*
- * Place new tasks ahead so that they do not starve already running
- * tasks
+ * Legacy CFS initial placement debit — superseded by EEVDF's
+ * PLACE_DEADLINE_INITIAL which gives new tasks half a virtual slice.
+ * Kept false; no code reads it when EEVDF is active.
  */
-SCHED_FEAT(START_DEBIT, true)
+SCHED_FEAT(START_DEBIT, false)
+
+/*
+ * EEVDF: Preserve lag across sleeps — entity wakes with the same
+ * fairness debt/credit it had when it went to sleep.
+ */
+SCHED_FEAT(PLACE_LAG, true)
+
+/*
+ * EEVDF: Give newly forked/execed tasks only half a slice worth of
+ * deadline, so they do not immediately preempt long-running tasks.
+ */
+SCHED_FEAT(PLACE_DEADLINE_INITIAL, true)
+
+/*
+ * EEVDF: Let the current task keep running at tick time if it hasn't
+ * exhausted its slice yet — __pick_eevdf() returns curr immediately
+ * instead of doing an O(log n) tree walk, saving ~50 cycles per tick
+ * on lightly loaded cores.
+ *
+ * This does NOT block wakeup preemption: check_preempt_wakeup() fires
+ * before pick_next_entity() and grants preemption via deadline
+ * comparison + vruntime sleeper assist.  RUN_TO_PARITY only skips the
+ * tick-driven re-evaluation, which matters for CPU-bound background
+ * tasks — exactly the workload where fewer context switches save power
+ * without affecting UI latency.
+ */
+SCHED_FEAT(RUN_TO_PARITY, true)
 
 /*
  * Prefer to schedule the task we woke last (assuming it failed
@@ -50,12 +78,21 @@ SCHED_FEAT(NONTASK_CAPACITY, true)
  * Queue remote wakeups on the target CPU and process them
  * using the scheduler IPI. Reduces rq->lock contention/bounces.
  */
-SCHED_FEAT(TTWU_QUEUE, true)
+SCHED_FEAT(TTWU_QUEUE, false)
 
 /*
  * When doing wakeups, attempt to limit superfluous scans of the LLC domain.
  */
+SCHED_FEAT(SIS_AVG_CPU, false)
 SCHED_FEAT(SIS_PROP, true)
+
+/*
+ * Bound the LLC idle-CPU scan by the domain's aggregated utilization instead
+ * of the avg_scan_cost heuristic: nr_idle_scan is computed in
+ * update_idle_cpu_scan() and read here. Fewer wasted scans under load ->
+ * lower wakeup latency and slightly less power. Supersedes SIS_PROP.
+ */
+SCHED_FEAT(SIS_UTIL, true)
 
 /*
  * Issue a WARN when we do multiple update_rq_clock() calls
@@ -88,6 +125,50 @@ SCHED_FEAT(RT_PUSH_IPI, false)
 SCHED_FEAT(RT_RUNTIME_SHARE, false)
 SCHED_FEAT(LB_MIN, false)
 SCHED_FEAT(ATTACH_AGE_LOAD, true)
+
+/*
+ * Advance detach_tasks()' scan window by rotating the examined block to the
+ * head of cfs_tasks, instead of moving each rejected task there one by one.
+ *
+ * Both schemes give the same coverage -- a later balance pass resumes where
+ * the previous one stopped -- but the per-reject move costs one list
+ * operation per rejected task under rq_lock, where a block rotation costs
+ * one per scan.  It also keeps the list order independent of migration
+ * outcome, which the per-reject move does not.
+ *
+ * Turn off to get the upstream per-reject list_move() behaviour.
+ */
+SCHED_FEAT(LB_ROTATE_BLOCK, true)
+
+/*
+ * Compare a migration candidate's cost against the remaining imbalance budget
+ * directly, instead of relaxing the comparison by sd->nr_balance_failed.
+ *
+ * The upstream relaxation halves the candidate's apparent cost once per
+ * recorded balance failure, so a task larger than the budget is eventually
+ * let through.  nr_balance_failed is reset on *any* successful migration at
+ * that domain, so a steady supply of cheap-to-move tasks keeps resetting it
+ * and the relaxation never reaches the expensive ones: they are considered
+ * only once nothing cheaper is left.
+ *
+ * That relaxation is also the only way an over-budget task ever moves under
+ * migrate_load/migrate_util, since imbalanced_active_balance() escalates for
+ * migrate_task only.  So dropping it alone would leave a task larger than the
+ * imbalance permanently unmovable; detach_tasks() replaces the guarantee with
+ * an explicit one -- a scan that admits nothing concedes to the smallest
+ * overshoot it saw.  That asks the candidates actually present instead of a
+ * domain counter, so no other task's success can defer it, and it acts on the
+ * first scan that admits nothing rather than once enough failures have been
+ * recorded.
+ *
+ * Applies only when the balance pulls into an idle CPU (env->idle !=
+ * CPU_NOT_IDLE).  Handing an idle CPU work is worth an overshoot; for a busy
+ * destination an overshoot can flip the imbalance and bounce the task back,
+ * so it keeps the upstream relaxation.
+ *
+ * Turn off to get the upstream shr_bound() relaxation everywhere.
+ */
+SCHED_FEAT(LB_CONCEDE_CHEAPEST, true)
 
 SCHED_FEAT(WA_IDLE, true)
 SCHED_FEAT(WA_WEIGHT, true)

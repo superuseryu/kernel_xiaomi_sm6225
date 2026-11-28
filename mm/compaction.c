@@ -860,7 +860,11 @@ isolate_migratepages_block(struct compact_control_ext *cc_ext, unsigned long low
 			return -EINTR;
 	}
 
-	cond_resched();
+	if (cond_resched()) {
+		/* Async terminates prematurely on need_resched() */
+		if (cc->mode == MIGRATE_ASYNC)
+			return 0;
+	}
 
 	if (cc->direct_compaction && (cc->mode == MIGRATE_ASYNC)) {
 		skip_on_failure = true;
@@ -1105,8 +1109,10 @@ isolate_migratepages_block(struct compact_control_ext *cc_ext, unsigned long low
 			/* Try get exclusive access under lock */
 			if (!skip_updated) {
 				skip_updated = true;
-				if (test_and_set_skip(cc, page, low_pfn))
+				if (test_and_set_skip(cc, page, low_pfn)) {
+					low_pfn = end_pfn;
 					goto isolate_abort;
+				}
 			}
 
 			/*
@@ -1296,15 +1302,25 @@ static bool suitable_migration_source(struct compact_control *cc,
 	if (pageblock_skip_persistent(page))
 		return false;
 
-	if ((cc->mode != MIGRATE_ASYNC) || !cc->direct_compaction)
+	if (cc->ignore_block_suitable)
 		return true;
 
 	block_mt = get_pageblock_migratetype(page);
 
-	if (cc->migratetype == MIGRATE_MOVABLE)
-		return is_migrate_movable(block_mt);
-	else
-		return block_mt == cc->migratetype;
+	/*
+	 * BACKPORT (Linux 6.12):
+	 * Fast-skip pageblocks that are unmovable. Scanning unmovable blocks
+	 * during compaction for movable allocations is futile and induces
+	 * severe CPU stalls scanning slab and kernel pages that cannot be migrated.
+	 */
+	if (cc->migratetype == MIGRATE_MOVABLE) {
+		if (!is_migrate_movable(block_mt))
+			return false;
+	} else if (block_mt != cc->migratetype) {
+		return false;
+	}
+
+	return true;
 }
 
 /* Returns true if the page is within a block suitable for migration to */

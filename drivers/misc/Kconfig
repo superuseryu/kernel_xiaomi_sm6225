@@ -545,6 +545,7 @@ source "drivers/misc/cardreader/Kconfig"
 source "drivers/misc/habanalabs/Kconfig"
 source "drivers/misc/uacce/Kconfig"
 source "drivers/misc/pvpanic/Kconfig"
+source "drivers/misc/encore_fas/Kconfig"
 source "drivers/misc/qrc/Kconfig"
 # BSP.System - 2022.4.2 - add simtray status
 source "drivers/misc/simtray/Kconfig"

@@ -1235,6 +1235,14 @@ static int __hrtimer_start_range_ns(struct hrtimer *timer, ktime_t tim,
 
 	tim = hrtimer_update_lowres(timer, tim, mode);
 
+	/*
+	 * BACKPORT (Linux 6.12): Auto-apply timer_slack_ns for normal tasks
+	 * in process context to coalesce timer interrupts and extend C-state sleep.
+	 */
+	if (!delta_ns && !in_interrupt() && !rt_task(current) && !dl_task(current) &&
+	    !(mode & HRTIMER_MODE_PINNED))
+		delta_ns = current->timer_slack_ns ?: 50000;
+
 	hrtimer_set_expires_range_ns(timer, tim, delta_ns);
 
 	/* Switch the timer base, if necessary: */

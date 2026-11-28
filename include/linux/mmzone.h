@@ -24,6 +24,8 @@
 #include <linux/android_kabi.h>
 #include <asm/page.h>
 
+struct kfifo;
+
 /* Free memory management - zoned buddy allocator.  */
 #ifndef CONFIG_FORCE_MAX_ZONEORDER
 #define MAX_ORDER 11
@@ -385,25 +387,31 @@ enum {
 #endif
 
 /*
- * The youngest generation number is stored in max_seq for both anon and file
- * types as they are aged on an equal footing. The oldest generation numbers are
- * stored in min_seq[] separately for anon and file types as clean file pages
- * can be evicted regardless of swap constraints.
+ * The youngest generation number is stored separately for anon (max_seq) and
+ * file (mm_state.max_seq_file) so that they can be aged independently. The
+ * oldest generation numbers are stored in min_seq[] separately for anon and
+ * file types so that they can be incremented independently.
  *
- * Normally anon and file min_seq are in sync. But if swapping is constrained,
- * e.g., out of swap space, file min_seq is allowed to advance and leave anon
- * min_seq behind.
+ * KABI-safe layout: max_seq_file reuses mm_state.nr_walkers padding, and
+ * timestamps are packed as u32[ANON_AND_FILE][MAX_NR_GENS] inside timestamps[].
  *
  * The number of pages in each generation is eventually consistent and therefore
  * can be transiently negative when reset_batch_size() is pending.
  */
 struct lru_gen_struct {
-	/* the aging increments the youngest generation number */
+	/* the aging increments the youngest generation number (anon) */
 	unsigned long max_seq;
 	/* the eviction increments the oldest generation numbers */
 	unsigned long min_seq[ANON_AND_FILE];
 	/* the birth time of each generation in jiffies */
+#ifndef __GENKSYMS__
+	union {
+		unsigned long timestamps[MAX_NR_GENS];
+		u32 ts_type[ANON_AND_FILE][MAX_NR_GENS];
+	};
+#else
 	unsigned long timestamps[MAX_NR_GENS];
+#endif
 	/* the multi-gen LRU lists, lazily sorted on eviction */
 	struct list_head lists[MAX_NR_GENS][ANON_AND_FILE][MAX_NR_ZONES];
 	/* the multi-gen LRU sizes, eventually consistent */
@@ -435,20 +443,38 @@ enum {
 #define NR_BLOOM_FILTERS	2
 
 struct lru_gen_mm_state {
-	/* set to max_seq after each iteration */
+	/* set to max_seq after each iteration (anon) */
 	unsigned long seq;
-	/* where the current iteration continues after */
+	/* where the current iteration continues after (anon) */
 	struct list_head *head;
-	/* where the last iteration ended before */
+	/* where the last iteration ended before (anon) */
 	struct list_head *tail;
-	/* Unused - keep for ABI compatiiblity */
+	/* Unused - keep for ABI compatiiblity (repurposed for file aging) */
+#ifndef __GENKSYMS__
+	union {
+		struct wait_queue_head wait;
+		struct {
+			unsigned long seq_file;
+			struct list_head *head_file;
+			struct list_head *tail_file;
+		};
+	};
+#else
 	struct wait_queue_head wait;
+#endif
 	/* Bloom filters flip after each iteration */
 	unsigned long *filters[NR_BLOOM_FILTERS];
 	/* the mm stats for debugging */
 	unsigned long stats[NR_HIST_GENS][NR_MM_STATS];
-	/* Unused - keep for ABI compatiiblity */
+	/* Unused - keep for ABI compatiiblity (repurposed for file max_seq) */
+#ifndef __GENKSYMS__
+	union {
+		int nr_walkers;
+		unsigned long max_seq_file;
+	};
+#else
 	int nr_walkers;
+#endif
 };
 
 struct lru_gen_mm_walk {
@@ -458,8 +484,15 @@ struct lru_gen_mm_walk {
 	unsigned long max_seq;
 	/* the next address within an mm to scan */
 	unsigned long next_addr;
-	/* Unused -- for ABI compatibility */
+	/* Unused -- for ABI compatibility (repurposed for aging_type) */
+#ifndef __GENKSYMS__
+	union {
+		unsigned long bitmap[BITS_TO_LONGS(MIN_LRU_BATCH)];
+		int aging_type;
+	};
+#else
 	unsigned long bitmap[BITS_TO_LONGS(MIN_LRU_BATCH)];
+#endif
 	/* to batch promoted pages */
 	int nr_pages[MAX_NR_GENS][ANON_AND_FILE][MAX_NR_ZONES];
 	/* to batch the mm stats */
@@ -1131,6 +1164,35 @@ typedef struct pglist_data {
 	struct per_cpu_nodestat __percpu *per_cpu_nodestats;
 	atomic_long_t		vm_stat[NR_VM_NODE_STAT_ITEMS];
 } pg_data_t;
+
+#define KCOMPRESS_FIFO_SIZE 256
+
+struct kcompressd_data {
+	wait_queue_head_t kcompressd_wait;
+	struct task_struct *kcompressd;
+	struct kfifo *kcompress_fifo;
+	spinlock_t kcompress_fifo_lock;
+};
+
+/*
+ * kcompressd state lives outside pglist_data on purpose: this tree's
+ * pg_data_t has exactly one spare slot (android_oem_data1, a plain
+ * pointer-sized u64), unlike struct zone's four dedicated
+ * ANDROID_KABI_RESERVE slots. Adding fields directly here would shift
+ * the offset of every field declared after them. Stash a heap pointer
+ * in the existing slot instead, so sizeof(pg_data_t) and every other
+ * field's offset stay identical to the unpatched tree.
+ */
+static inline struct kcompressd_data *pgdat_kcompressd(struct pglist_data *pgdat)
+{
+	return (struct kcompressd_data *)(unsigned long)pgdat->android_oem_data1;
+}
+
+static inline void pgdat_set_kcompressd(struct pglist_data *pgdat,
+		struct kcompressd_data *kcd)
+{
+	pgdat->android_oem_data1 = (u64)(unsigned long)kcd;
+}
 
 #define node_present_pages(nid)	(NODE_DATA(nid)->node_present_pages)
 #define node_spanned_pages(nid)	(NODE_DATA(nid)->node_spanned_pages)

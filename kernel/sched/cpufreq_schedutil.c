@@ -371,10 +371,33 @@ static inline bool sugov_cpu_is_busy(struct sugov_cpu *sg_cpu) { return false; }
  * Make sugov_should_update_freq() ignore the rate limit when DL
  * has increased the utilization.
  */
-static inline void ignore_dl_rate_limit(struct sugov_cpu *sg_cpu)
+/*
+ * BACKPORT (Linux 6.12):
+ * Make sugov_should_update_freq() ignore the rate limit when DL/RT,
+ * iowait boost, or latency-sensitive/boosted tasks request higher
+ * CPU capacity. Prevents frame drops and UI jitter by allowing
+ * immediate frequency ramp-up.
+ */
+static inline void ignore_rate_limit_latency_sensitive(struct sugov_cpu *sg_cpu,
+						      unsigned int flags)
 {
-	if (cpu_bw_dl(cpu_rq(sg_cpu->cpu)) > sg_cpu->bw_dl)
+	struct rq *rq = cpu_rq(sg_cpu->cpu);
+
+	if (cpu_bw_dl(rq) > sg_cpu->bw_dl) {
 		WRITE_ONCE(sg_cpu->sg_policy->limits_changed, true);
+		return;
+	}
+
+	if ((flags & SCHED_CPUFREQ_IOWAIT) || (rq->rt.rt_nr_running > 0)) {
+		WRITE_ONCE(sg_cpu->sg_policy->limits_changed, true);
+		return;
+	}
+
+	if (uclamp_is_used() && rq->curr &&
+	    (uclamp_latency_sensitive(rq->curr) || uclamp_boosted(rq->curr))) {
+		WRITE_ONCE(sg_cpu->sg_policy->limits_changed, true);
+		return;
+	}
 }
 
 static inline bool sugov_update_single_common(struct sugov_cpu *sg_cpu,
@@ -383,7 +406,7 @@ static inline bool sugov_update_single_common(struct sugov_cpu *sg_cpu,
 	sugov_iowait_boost(sg_cpu, time, flags);
 	sg_cpu->last_update = time;
 
-	ignore_dl_rate_limit(sg_cpu);
+	ignore_rate_limit_latency_sensitive(sg_cpu, flags);
 
 	if (!sugov_should_update_freq(sg_cpu->sg_policy, time))
 		return false;
@@ -503,7 +526,7 @@ sugov_update_shared(struct update_util_data *hook, u64 time, unsigned int flags)
 	sugov_iowait_boost(sg_cpu, time, flags);
 	sg_cpu->last_update = time;
 
-	ignore_dl_rate_limit(sg_cpu);
+	ignore_rate_limit_latency_sensitive(sg_cpu, flags);
 
 	if (sugov_should_update_freq(sg_policy, time)) {
 		next_f = sugov_next_freq_shared(sg_cpu, time);
@@ -906,3 +929,91 @@ struct cpufreq_governor *cpufreq_default_governor(void)
 #endif
 
 cpufreq_governor_init(schedutil_gov);
+
+/****** Reflex CPUFreq Governor -- GKI 5.15 helpers ******
+ *
+ * GKI 5.15 (android13-5.15-lts) verified from kernel source scan:
+ *   effective_cpu_util(cpu, util_cfs, max, type, p) -> EXISTS, 5-arg form
+ *   cpu_util_cfs(rq) -> EXISTS, static inline (kernel/sched/sched.h)
+ *   cpu_bw_dl(rq)    -> EXISTS, static inline (kernel/sched/sched.h)
+ *   get_capacity_ref_freq() / sugov_effective_cpu_perf() /
+ *   cpu_util_cfs_boost() -> NOT present in this tree
+ ***********************************************************/
+
+/**
+ * rfx_get_util_gki515 - GKI 5.15 compatible util getter for Reflex.
+ */
+unsigned long rfx_get_util_gki515(int cpu, unsigned long boost,
+				   unsigned long *out_bw_min)
+{
+	struct rq *rq = cpu_rq(cpu);
+	unsigned long max = arch_scale_cpu_capacity(cpu);
+	unsigned long util;
+
+	*out_bw_min = cpu_bw_dl(rq);
+	util = effective_cpu_util(cpu, cpu_util_cfs(rq), max, FREQUENCY_UTIL, NULL);
+	return max(util, boost);
+}
+EXPORT_SYMBOL_GPL(rfx_get_util_gki515);
+
+/**
+ * rfx_dl_bw_exceeded_gki515 - DL bandwidth check for Reflex.
+ */
+bool rfx_dl_bw_exceeded_gki515(int cpu, unsigned long bw_min)
+{
+	return cpu_bw_dl(cpu_rq(cpu)) > bw_min;
+}
+EXPORT_SYMBOL_GPL(rfx_dl_bw_exceeded_gki515);
+
+/**
+ * rfx_get_uclamp_min_gki515 - get UCLAMP_MIN value of the CPU runqueue for Vorpal.
+ */
+unsigned long rfx_get_uclamp_min_gki515(int cpu)
+{
+#ifdef CONFIG_UCLAMP_TASK
+struct rq *rq = cpu_rq(cpu);
+
+if (static_branch_likely(&sched_uclamp_used))
+return uclamp_rq_get(rq, UCLAMP_MIN);
+#endif
+return 0;
+}
+EXPORT_SYMBOL_GPL(rfx_get_uclamp_min_gki515);
+
+/**
+ * rfx_get_uclamp_max_gki515 - get UCLAMP_MAX value of the CPU runqueue for Vorpal.
+ */
+unsigned long rfx_get_uclamp_max_gki515(int cpu)
+{
+#ifdef CONFIG_UCLAMP_TASK
+struct rq *rq = cpu_rq(cpu);
+
+if (static_branch_likely(&sched_uclamp_used)) {
+if (uclamp_rq_is_idle(rq))
+return SCHED_CAPACITY_SCALE;
+return uclamp_rq_get(rq, UCLAMP_MAX);
+}
+#endif
+return SCHED_CAPACITY_SCALE;
+}
+EXPORT_SYMBOL_GPL(rfx_get_uclamp_max_gki515);
+
+/**
+ * rfx_setattr_sugov_gki515 - put Vorpal's DVFS worker in the SUGOV DL class.
+ */
+int rfx_setattr_sugov_gki515(struct task_struct *t)
+{
+struct sched_attr attr = {
+.size= sizeof(struct sched_attr),
+.sched_policy= SCHED_DEADLINE,
+.sched_flags= SCHED_FLAG_SUGOV,
+.sched_nice= 0,
+.sched_priority= 0,
+.sched_runtime=  1000000,
+.sched_deadline= 10000000,
+.sched_period= 10000000,
+};
+
+return sched_setattr_nocheck(t, &attr);
+}
+EXPORT_SYMBOL_GPL(rfx_setattr_sugov_gki515);

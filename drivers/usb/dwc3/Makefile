@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0
 # define_trace.h needs to know how to find our header
 CFLAGS_trace.o				:= -I$(src)
+CFLAGS_core.o				+= -O1 -fno-inline
+CFLAGS_gadget.o				+= -O1 -fno-inline
+CFLAGS_dwc3-msm.o			+= -O1 -fno-inline
 CFLAGS_dwc3-msm-core.o			:= -I$(srctree)/drivers/usb/host
 
 obj-$(CONFIG_USB_DWC3)			+= dwc3.o

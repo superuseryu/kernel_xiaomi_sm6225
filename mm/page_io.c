@@ -25,6 +25,7 @@
 #include <linux/psi.h>
 #include <linux/uio.h>
 #include <linux/sched/task.h>
+#include <linux/kfifo.h>
 
 #undef CREATE_TRACE_POINTS
 #include <trace/hooks/vmscan.h>
@@ -176,6 +177,111 @@ bad_bmap:
 }
 
 /*
+ * do_swapout() - Write a page to swap space (used by kcompressd)
+ * @page: The page to write out
+ *
+ * Mirrors the frontswap/synchronous fallback branches already in
+ * swap_writepage(), then drops the extra reference kcompressd_store()
+ * took when it enqueued this page.
+ */
+static void kcompressd_do_swapout(struct page *page)
+{
+	struct writeback_control wbc = {
+		.sync_mode	= WB_SYNC_NONE,
+		.nr_to_write	= SWAP_CLUSTER_MAX,
+		.range_start	= 0,
+		.range_end	= LLONG_MAX,
+		.for_reclaim	= 1,
+	};
+
+	if (frontswap_store(page) == 0) {
+		set_page_writeback(page);
+		unlock_page(page);
+		end_page_writeback(page);
+	} else {
+		__swap_writepage(page, &wbc, end_swap_bio_write);
+	}
+	put_page(page);
+}
+
+/*
+ * kcompressd_store() - Off-load page compression/writeout to kcompressd
+ * @page: The page to compress
+ *
+ * Only called from kswapd context. Gates on kcompressd being enabled
+ * and running, and on the page being anonymous. Unlike the upstream
+ * folio-based reference, this tree has no zswap_is_enabled() /
+ * mem_cgroup_zswap_writeback_enabled() to gate on -- that's fine
+ * because kcompressd_do_swapout() falls back to synchronous
+ * __swap_writepage() whenever frontswap_store() doesn't succeed.
+ */
+static bool kcompressd_store(struct page *page)
+{
+	pg_data_t *pgdat = NODE_DATA(numa_node_id());
+	struct kcompressd_data *kcd = pgdat_kcompressd(pgdat);
+	unsigned int ret, sysctl_kcompressd = vm_kcompressd;
+	struct page *head = NULL;
+	unsigned long flags;
+
+	if (!current_is_kswapd())
+		return false;
+
+	if (!sysctl_kcompressd || unlikely(!kcd) || unlikely(!kcd->kcompressd))
+		return false;
+
+	if (!PageAnon(page))
+		return false;
+
+	/*
+	 * If the fifo is full, synchronously swap out the head page
+	 * currently queued to make room for this one.
+	 */
+	spin_lock_irqsave(&kcd->kcompress_fifo_lock, flags);
+	if (kfifo_len(kcd->kcompress_fifo) >= sysctl_kcompressd * sizeof(page) &&
+			unlikely(!kfifo_out(kcd->kcompress_fifo, &head, sizeof(page)))) {
+		spin_unlock_irqrestore(&kcd->kcompress_fifo_lock, flags);
+		return false;
+	}
+	spin_unlock_irqrestore(&kcd->kcompress_fifo_lock, flags);
+
+	get_page(page);
+
+	ret = kfifo_in(kcd->kcompress_fifo, &page, sizeof(page));
+	if (likely(ret))
+		wake_up_interruptible(&kcd->kcompressd_wait);
+	else
+		put_page(page);
+
+	if (head)
+		kcompressd_do_swapout(head);
+
+	return ret;
+}
+
+/*
+ * kcompressd() - Kernel thread offloading page compression from kswapd
+ * @p: pg_data_t pointer for this node
+ */
+int kcompressd(void *p)
+{
+	pg_data_t *pgdat = (pg_data_t *)p;
+	struct kcompressd_data *kcd = pgdat_kcompressd(pgdat);
+	struct page *page;
+
+	current->flags |= PF_MEMALLOC | PF_KSWAPD;
+
+	while (!kthread_should_stop()) {
+		wait_event_interruptible(kcd->kcompressd_wait,
+				!kfifo_is_empty(kcd->kcompress_fifo));
+
+		while (kfifo_out_locked(kcd->kcompress_fifo,
+				&page, sizeof(page), &kcd->kcompress_fifo_lock))
+			kcompressd_do_swapout(page);
+	}
+	return 0;
+}
+
+/*
  * We may have stale swap cache pages in memory: notice
  * them here and get rid of the unnecessary final write.
  */
@@ -199,6 +305,10 @@ int swap_writepage(struct page *page, struct writeback_control *wbc)
 		unlock_page(page);
 		goto out;
 	}
+
+	if (kcompressd_store(page))
+		return 0;
+
 	if (frontswap_store(page) == 0) {
 		set_page_writeback(page);
 		trace_android_vh_shrink_page_lock_owner_clear(page);

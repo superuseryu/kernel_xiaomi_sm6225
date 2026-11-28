@@ -437,9 +437,9 @@ compound_page_dtor * const compound_page_dtors[NR_COMPOUND_DTORS] = {
 };
 
 int min_free_kbytes = 1024;
-int user_min_free_kbytes = -1;
-int watermark_boost_factor __read_mostly = 15000;
-int watermark_scale_factor = 10;
+int user_min_free_kbytes = 65536;
+int watermark_boost_factor __read_mostly = 0;
+int watermark_scale_factor = 30;
 
 static unsigned long nr_kernel_pages __initdata;
 static unsigned long nr_all_pages __initdata;
@@ -2833,6 +2833,15 @@ static inline bool boost_watermark(struct zone *zone)
 		return false;
 
 	max_boost = max(pageblock_nr_pages, max_boost);
+
+	/*
+	 * BACKPORT (Linux 6.12):
+	 * Clamp watermark boost ceiling to prevent runaway reclaim thrashing.
+	 * Excessive watermark boosts during rapid Android burst allocations
+	 * (e.g. camera capture, game map loading) unnecessarily spin kswapd
+	 * and cause direct-reclaim UI stutter. Bound to at most 1/8th of managed pages.
+	 */
+	max_boost = min(max_boost, zone_managed_pages(zone) >> 3);
 
 	zone->watermark_boost = min(zone->watermark_boost + pageblock_nr_pages,
 		max_boost);

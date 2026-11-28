@@ -104,7 +104,9 @@
 #include <linux/cpuidle.h>
 #include <linux/jiffies.h>
 #include <linux/kernel.h>
+#include <linux/sched.h>
 #include <linux/sched/clock.h>
+#include <linux/sched/topology.h>
 #include <linux/tick.h>
 
 /*
@@ -148,9 +150,33 @@ struct teo_cpu {
 	unsigned int total;
 	int next_recent_idx;
 	int recent_idx[NR_RECENT];
+	unsigned long util_threshold;
 };
 
 static DEFINE_PER_CPU(struct teo_cpu, teo_cpus);
+
+static bool teo_cpu_is_utilized(int cpu, struct teo_cpu *cpu_data)
+{
+	unsigned long max = arch_scale_cpu_capacity(cpu);
+
+	return max ? sched_cpu_util(cpu, max) > cpu_data->util_threshold : false;
+}
+
+unsigned long teo_cpu_get_util_threshold(int cpu)
+{
+	struct teo_cpu *cpu_data = per_cpu_ptr(&teo_cpus, cpu);
+
+	return cpu_data->util_threshold;
+}
+EXPORT_SYMBOL_GPL(teo_cpu_get_util_threshold);
+
+void teo_cpu_set_util_threshold(int cpu, unsigned long util)
+{
+	struct teo_cpu *cpu_data = per_cpu_ptr(&teo_cpus, cpu);
+
+	cpu_data->util_threshold = util;
+}
+EXPORT_SYMBOL_GPL(teo_cpu_set_util_threshold);
 
 /**
  * teo_update - Update CPU metrics after wakeup.
@@ -463,6 +489,16 @@ static int teo_select(struct cpuidle_driver *drv, struct cpuidle_device *dev,
 	if (idx > constraint_idx)
 		idx = constraint_idx;
 
+	/*
+	 * If the CPU is utilized, avoid deep idle states to reduce latency.
+	 */
+	if (idx > 0 && teo_cpu_is_utilized(dev->cpu, cpu_data)) {
+		u64 span_ns = drv->states[idx].target_residency_ns >> 1;
+
+		idx = teo_find_shallower_state(drv, dev, idx, span_ns);
+		duration_ns = span_ns;
+	}
+
 end:
 	/*
 	 * Don't stop the tick if the selected state is a polling one or if the
@@ -525,6 +561,8 @@ static int teo_enable_device(struct cpuidle_driver *drv,
 
 	for (i = 0; i < NR_RECENT; i++)
 		cpu_data->recent_idx[i] = -1;
+
+	cpu_data->util_threshold = arch_scale_cpu_capacity(dev->cpu) >> 6;
 
 	return 0;
 }

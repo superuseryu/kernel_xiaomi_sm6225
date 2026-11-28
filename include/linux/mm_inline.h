@@ -156,9 +156,21 @@ static inline int page_lru_gen(struct page *page)
 	return ((flags & LRU_GEN_MASK) >> LRU_GEN_PGOFF) - 1;
 }
 
-static inline bool lru_gen_is_active(struct lruvec *lruvec, int gen)
+static inline unsigned long lru_gen_get_max_seq(const struct lruvec *lruvec, int type)
 {
-	unsigned long max_seq = lruvec->lrugen.max_seq;
+	return type ? READ_ONCE(lruvec->mm_state.max_seq_file)
+		    : READ_ONCE(lruvec->lrugen.max_seq);
+}
+
+static inline unsigned long *lru_gen_max_seq_ptr(struct lruvec *lruvec, int type)
+{
+	return type ? &lruvec->mm_state.max_seq_file
+		    : &lruvec->lrugen.max_seq;
+}
+
+static inline bool lru_gen_is_active(struct lruvec *lruvec, int gen, int type)
+{
+	unsigned long max_seq = lru_gen_get_max_seq(lruvec, type);
 
 	VM_WARN_ON_ONCE(gen >= MAX_NR_GENS);
 
@@ -188,7 +200,7 @@ static inline void lru_gen_update_size(struct lruvec *lruvec, struct page *page,
 
 	/* addition */
 	if (old_gen < 0) {
-		if (lru_gen_is_active(lruvec, new_gen))
+		if (lru_gen_is_active(lruvec, new_gen, type))
 			lru += LRU_ACTIVE;
 		__update_lru_size(lruvec, lru, zone, delta);
 		return;
@@ -196,20 +208,20 @@ static inline void lru_gen_update_size(struct lruvec *lruvec, struct page *page,
 
 	/* deletion */
 	if (new_gen < 0) {
-		if (lru_gen_is_active(lruvec, old_gen))
+		if (lru_gen_is_active(lruvec, old_gen, type))
 			lru += LRU_ACTIVE;
 		__update_lru_size(lruvec, lru, zone, -delta);
 		return;
 	}
 
 	/* promotion */
-	if (!lru_gen_is_active(lruvec, old_gen) && lru_gen_is_active(lruvec, new_gen)) {
+	if (!lru_gen_is_active(lruvec, old_gen, type) && lru_gen_is_active(lruvec, new_gen, type)) {
 		__update_lru_size(lruvec, lru, zone, -delta);
 		__update_lru_size(lruvec, lru + LRU_ACTIVE, zone, delta);
 	}
 
 	/* demotion requires isolation, e.g., lru_deactivate_fn() */
-	VM_WARN_ON_ONCE(lru_gen_is_active(lruvec, old_gen) && !lru_gen_is_active(lruvec, new_gen));
+	VM_WARN_ON_ONCE(lru_gen_is_active(lruvec, old_gen, type) && !lru_gen_is_active(lruvec, new_gen, type));
 }
 
 static inline bool lru_gen_add_page(struct lruvec *lruvec, struct page *page, bool reclaiming)
@@ -240,7 +252,7 @@ static inline bool lru_gen_add_page(struct lruvec *lruvec, struct page *page, bo
 	 * 3. Everything else (clean, cold) is added to the oldest generation.
 	 */
 	if (PageActive(page))
-		seq = lrugen->max_seq;
+		seq = lru_gen_get_max_seq(lruvec, type);
 	else if ((type == LRU_GEN_ANON && !PageSwapCache(page)) ||
 		 (PageReclaim(page) &&
 		  (PageDirty(page) || PageWriteback(page))))
@@ -280,7 +292,7 @@ static inline bool lru_gen_del_page(struct lruvec *lruvec, struct page *page, bo
 	VM_WARN_ON_ONCE_PAGE(PageUnevictable(page), page);
 
 	/* for migrate_page_states() */
-	flags = !reclaiming && lru_gen_is_active(lruvec, gen) ? BIT(PG_active) : 0;
+	flags = !reclaiming && lru_gen_is_active(lruvec, gen, page_is_file_lru(page)) ? BIT(PG_active) : 0;
 	flags = set_mask_bits(&page->flags, LRU_GEN_MASK, flags);
 	gen = ((flags & LRU_GEN_MASK) >> LRU_GEN_PGOFF) - 1;
 
@@ -313,6 +325,17 @@ static inline bool lru_gen_del_page(struct lruvec *lruvec, struct page *page, bo
 }
 
 #endif /* CONFIG_LRU_GEN */
+
+static inline bool vma_has_recency(struct vm_area_struct *vma)
+{
+	if (vma->vm_flags & (VM_SEQ_READ | VM_RAND_READ))
+		return false;
+
+	if (vma->vm_file && (vma->vm_file->f_mode & FMODE_NOREUSE))
+		return false;
+
+	return true;
+}
 
 static __always_inline void add_page_to_lru_list(struct page *page,
 				struct lruvec *lruvec)

@@ -230,7 +230,7 @@ static void timer_update_keys(struct work_struct *work);
 static DECLARE_WORK(timer_update_work, timer_update_keys);
 
 #ifdef CONFIG_SMP
-static unsigned int sysctl_timer_migration = 1;
+static unsigned int sysctl_timer_migration = 0;
 
 DEFINE_STATIC_KEY_FALSE(timers_migration_enabled);
 
@@ -241,6 +241,18 @@ static void timers_update_migration(void)
 	else
 		static_branch_disable(&timers_migration_enabled);
 }
+
+static int __init setup_timer_migration(char *str)
+{
+	unsigned int val;
+
+	if (kstrtouint(str, 0, &val))
+		return 0;
+
+	sysctl_timer_migration = (val != 0);
+	return 1;
+}
+__setup("timer_migration=", setup_timer_migration);
 
 #ifdef CONFIG_SYSCTL
 static int timer_migration_handler(struct ctl_table *table, int write,
@@ -1822,13 +1834,17 @@ static void run_local_timers(void)
 	struct timer_base *base = this_cpu_ptr(&timer_bases[BASE_STD]);
 
 	hrtimer_run_queues();
-	/* Raise the softirq only if required. */
-	if (time_before(jiffies, base->next_expiry)) {
+	/*
+	 * BACKPORT (Linux 6.12):
+	 * Raise the softirq only if timers are actually pending and expired.
+	 * Avoids triggering spurious timer softirqs on idle or lightly loaded CPUs.
+	 */
+	if (!READ_ONCE(base->timers_pending) || time_before(jiffies, base->next_expiry)) {
 		if (!IS_ENABLED(CONFIG_NO_HZ_COMMON))
 			return;
 		/* CPU is awake, so check the deferrable base. */
 		base++;
-		if (time_before(jiffies, base->next_expiry))
+		if (!READ_ONCE(base->timers_pending) || time_before(jiffies, base->next_expiry))
 			return;
 	}
 	raise_softirq(TIMER_SOFTIRQ);

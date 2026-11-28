@@ -565,10 +565,29 @@ struct sched_entity {
 	struct sched_avg		avg;
 #endif
 
+#ifdef CONFIG_SCHED_BORE
+	ANDROID_KABI_USE(1, u64 burst_time);
+	ANDROID_KABI_USE(2, struct {
+		u16 prev_burst_penalty;
+		u16 curr_burst_penalty;
+		u16 burst_penalty;
+		u8 burst_score;
+		u8 _bore_pad;
+	});
+	ANDROID_KABI_RESERVE(3);
+	ANDROID_KABI_RESERVE(4);
+#else /* !CONFIG_SCHED_BORE */
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
 	ANDROID_KABI_RESERVE(4);
+#endif /* CONFIG_SCHED_BORE */
+
+	/* EEVDF fields — appended at end to preserve KMI */
+	u64				deadline;
+	u64				min_deadline;
+	s64				vlag;
+	u64				slice;
 };
 
 struct sched_rt_entity {
@@ -1521,8 +1540,17 @@ struct task_struct {
 		unsigned	user_dumpable:1;
 		});
 
+#ifdef CONFIG_SCHED_BORE
+	/*
+	 * BORE 7.0.0 sleep credit & reweight recursion guard in KABI slots
+	 * so GKI KMI is preserved.
+	 */
+	ANDROID_KABI_USE(2, u64 credit_sleep);
+	ANDROID_KABI_USE(3, bool stop_bore_update);
+#else /* !CONFIG_SCHED_BORE */
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
+#endif /* CONFIG_SCHED_BORE */
 	ANDROID_KABI_RESERVE(4);
 	ANDROID_KABI_RESERVE(5);
 	ANDROID_KABI_RESERVE(6);
