@@ -758,6 +758,7 @@ static int read_from_bdev_async(struct zram *zram, struct bio_vec *bvec,
 #define PAGE_WRITEBACK 0
 #define HUGE_WRITEBACK (1<<0)
 #define IDLE_WRITEBACK (1<<1)
+#define INCOMPRESSIBLE_WRITEBACK (1<<2)
 
 /* Returns true on success, false on parsing error. */
 static bool writeback_parse_input(const char *buf,
@@ -2781,12 +2782,23 @@ static void zram_reset_device(struct zram *zram)
 		return;
 	}
 
-	comp = zram->comp;
+	/*
+	 * Snapshot and detach all active comp streams before releasing
+	 * the lock, mirroring the existing single-comp early-unlock
+	 * pattern: don't hold init_lock across the slow zcomp_destroy /
+	 * zram_meta_free / reset_bdev teardown below.
+	 */
+	for (prio = 0; prio < ZRAM_MAX_COMPS; prio++) {
+		comp[prio] = zram->comps[prio];
+		zram->comps[prio] = NULL;
+	}
 	disksize = zram->disksize;
 	zram->disksize = 0;
 
 	set_capacity_and_notify(zram->disk, 0);
 	part_stat_set_all(zram->disk->part0, 0);
+
+	comp_algorithm_set(zram, ZRAM_PRIMARY_COMP, default_compressor);
 
 #ifdef CONFIG_MIUI_ZRAM_MEMORY_TRACKING
 	free_pages_life(zram->pages_life);
@@ -2796,7 +2808,10 @@ static void zram_reset_device(struct zram *zram)
 	/* I/O operation under all of CPU are done so let's free */
 	zram_meta_free(zram, disksize);
 	memset(&zram->stats, 0, sizeof(zram->stats));
-	zcomp_destroy(comp);
+	for (prio = 0; prio < ZRAM_MAX_COMPS; prio++) {
+		if (comp[prio])
+			zcomp_destroy(comp[prio]);
+	}
 	reset_bdev(zram);
 }
 
@@ -2827,24 +2842,31 @@ static ssize_t disksize_store(struct device *dev,
 		goto out_unlock;
 	}
 
-	comp = zcomp_create(zram->compressor);
-	if (IS_ERR(comp)) {
-		pr_err("Cannot initialise %s compressing backend\n",
-				zram->compressor);
-		err = PTR_ERR(comp);
-		goto out_free_meta;
+	for (prio = 0; prio < ZRAM_MAX_COMPS; prio++) {
+		if (!zram->comp_algs[prio])
+			continue;
+
+		comp = zcomp_create(zram->comp_algs[prio]);
+		if (IS_ERR(comp)) {
+			pr_err("Cannot initialise %s compressing backend\n",
+			       zram->comp_algs[prio]);
+			err = PTR_ERR(comp);
+			goto out_free_comps;
+		}
+
+		zram->comps[prio] = comp;
 	}
 #ifdef CONFIG_MIUI_ZRAM_MEMORY_TRACKING
 	zram->first_time = zram->last_time = 0;
 #endif
-	zram->comp = comp;
 	zram->disksize = disksize;
 	set_capacity_and_notify(zram->disk, zram->disksize >> SECTOR_SHIFT);
 	up_write(&zram->init_lock);
 
 	return len;
 
-out_free_meta:
+out_free_comps:
+	zram_destroy_comps(zram);
 	zram_meta_free(zram, disksize);
 out_unlock:
 	up_write(&zram->init_lock);
