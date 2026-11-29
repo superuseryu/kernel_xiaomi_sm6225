@@ -51,6 +51,7 @@
  */
 
 #include <linux/powersuspend.h>
+#include <linux/screen_state_notifier.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/workqueue.h>
@@ -300,6 +301,20 @@ static struct attribute_group power_suspend_attr_group =
 
 static struct kobject *power_suspend_kobj;
 
+#ifdef CONFIG_SCREEN_STATE_NOTIFIER
+static int power_suspend_screen_notifier(struct notifier_block *self,
+			unsigned long state, void *data)
+{
+	set_power_suspend_state_panel_hook(
+		state == SCREEN_OFF ? POWER_SUSPEND_ACTIVE : POWER_SUSPEND_INACTIVE);
+	return NOTIFY_OK;
+}
+
+static struct notifier_block power_suspend_screen_nb = {
+	.notifier_call = power_suspend_screen_notifier,
+};
+#endif
+
 // ------------------ sysfs interface -----------------------
 static int power_suspend_init(void)
 {
@@ -329,6 +344,10 @@ static int power_suspend_init(void)
 
 	INIT_WORK(&power_suspend_work, power_suspend);
 	INIT_WORK(&power_resume_work, power_resume);
+
+#ifdef CONFIG_SCREEN_STATE_NOTIFIER
+	screen_state_register_notifier(&power_suspend_screen_nb);
+#endif
 
 	return 0;
 }

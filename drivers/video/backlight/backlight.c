@@ -12,6 +12,7 @@
 #include <linux/init.h>
 #include <linux/device.h>
 #include <linux/backlight.h>
+#include <linux/screen_state_notifier.h>
 #include <linux/notifier.h>
 #include <linux/ctype.h>
 #include <linux/err.h>
@@ -157,6 +158,40 @@ static inline void backlight_unregister_fb(struct backlight_device *bd)
 }
 #endif /* CONFIG_FB */
 
+/* Screen state tracking: fired when brightness crosses the zero boundary. */
+static BLOCKING_NOTIFIER_HEAD(screen_state_notifier_list);
+static int last_screen_state = SCREEN_ON;
+
+int screen_state_register_notifier(struct notifier_block *nb)
+{
+	return blocking_notifier_chain_register(&screen_state_notifier_list, nb);
+}
+EXPORT_SYMBOL(screen_state_register_notifier);
+
+int screen_state_unregister_notifier(struct notifier_block *nb)
+{
+	return blocking_notifier_chain_unregister(&screen_state_notifier_list, nb);
+}
+EXPORT_SYMBOL(screen_state_unregister_notifier);
+
+int screen_state_get(void)
+{
+	return last_screen_state;
+}
+EXPORT_SYMBOL(screen_state_get);
+
+static void screen_state_update(struct backlight_device *bd)
+{
+	int state = bd->props.brightness == 0 ? SCREEN_OFF : SCREEN_ON;
+
+	if (state == last_screen_state)
+		return;
+
+	last_screen_state = state;
+	blocking_notifier_call_chain(&screen_state_notifier_list,
+				     state, NULL);
+}
+
 static void backlight_generate_event(struct backlight_device *bd,
 				     enum backlight_update_reason reason)
 {
@@ -243,6 +278,8 @@ int backlight_device_set_brightness(struct backlight_device *bd,
 		}
 	}
 	mutex_unlock(&bd->ops_lock);
+
+	screen_state_update(bd);
 
 	backlight_generate_event(bd, BACKLIGHT_UPDATE_SYSFS);
 
