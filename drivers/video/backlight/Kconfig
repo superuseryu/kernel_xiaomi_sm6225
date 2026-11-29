@@ -464,6 +464,17 @@ config BACKLIGHT_LED
 	  If you have a LCD backlight adjustable by LED class driver, say Y
 	  to enable this driver.
 
+config SCREEN_STATE_NOTIFIER
+	bool "Screen on/off state notifier"
+	depends on BACKLIGHT_CLASS_DEVICE
+	default y
+	help
+	  Fires a notifier chain when display brightness crosses the zero
+	  boundary (screen off/on). In-tree consumers: PowerSuspend,
+	  Kprofiles auto mode, Boeffla WL blocker battery mode. Needed on
+	  sapphire where the display driver is a vendor DLKM and no native
+	  panel hook exists.
+
 endif # BACKLIGHT_CLASS_DEVICE
 
 endmenu

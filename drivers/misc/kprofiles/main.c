@@ -27,7 +27,9 @@
 #include <linux/delay.h>
 #include <linux/module.h>
 #include <linux/moduleparam.h>
-#ifdef CONFIG_AUTO_KPROFILES_MSM_DRM
+#ifdef CONFIG_AUTO_KPROFILES_SCREEN_STATE
+#include <linux/screen_state_notifier.h>
+#elif defined(CONFIG_AUTO_KPROFILES_MSM_DRM)
 #include <linux/msm_drm_notify.h>
 #elif defined(CONFIG_AUTO_KPROFILES_MI_DRM)
 #include <drm/drm_notifier_mi.h>
@@ -37,7 +39,9 @@
 #include "version.h"
 #include <linux/notifier.h>
 
-#ifdef CONFIG_AUTO_KPROFILES_MSM_DRM
+#ifdef CONFIG_AUTO_KPROFILES_SCREEN_STATE
+/* events come as state values directly; no defines needed */
+#elif defined(CONFIG_AUTO_KPROFILES_MSM_DRM)
 #define KP_EVENT_BLANK MSM_DRM_EVENT_BLANK
 #define KP_BLANK_POWERDOWN MSM_DRM_BLANK_POWERDOWN
 #define KP_BLANK_UNBLANK MSM_DRM_BLANK_UNBLANK
@@ -268,6 +272,30 @@ EXPORT_SYMBOL(kp_notifier_unregister_client);
 static inline int kp_display_notifier_callback(struct notifier_block *self,
 					       unsigned long event, void *data)
 {
+#ifdef CONFIG_AUTO_KPROFILES_SCREEN_STATE
+	unsigned int blank = (unsigned int)event;
+
+	(void)data;
+
+	switch (blank) {
+	case SCREEN_OFF:
+		if (!screen_on)
+			break;
+		screen_on = false;
+		kp_trigger_mode_change_event();
+		break;
+	case SCREEN_ON:
+		if (screen_on)
+			break;
+		screen_on = true;
+		kp_trigger_mode_change_event();
+		break;
+	default:
+		break;
+	}
+
+	return NOTIFY_OK;
+#else
 	struct kp_events *evdata = data;
 	unsigned int blank;
 
@@ -295,6 +323,7 @@ static inline int kp_display_notifier_callback(struct notifier_block *self,
 	}
 
 	return NOTIFY_OK;
+#endif
 }
 
 static struct notifier_block kp_display_notifier_block = {
@@ -305,7 +334,9 @@ static inline int kp_register_display_notifier(void)
 {
 	int ret = 0;
 
-#ifdef CONFIG_AUTO_KPROFILES_MSM_DRM
+#ifdef CONFIG_AUTO_KPROFILES_SCREEN_STATE
+	ret = screen_state_register_notifier(&kp_display_notifier_block);
+#elif defined(CONFIG_AUTO_KPROFILES_MSM_DRM)
 	ret = msm_drm_register_client(&kp_display_notifier_block);
 #elif defined(CONFIG_AUTO_KPROFILES_MI_DRM)
 	ret = mi_drm_register_client(&kp_display_notifier_block);
@@ -318,7 +349,9 @@ static inline int kp_register_display_notifier(void)
 
 static inline void kp_unregister_display_notifier(void)
 {
-#ifdef CONFIG_AUTO_KPROFILES_MSM_DRM
+#ifdef CONFIG_AUTO_KPROFILES_SCREEN_STATE
+	screen_state_unregister_notifier(&kp_display_notifier_block);
+#elif defined(CONFIG_AUTO_KPROFILES_MSM_DRM)
 	msm_drm_unregister_client(&kp_display_notifier_block);
 #elif defined(CONFIG_AUTO_KPROFILES_MI_DRM)
 	mi_drm_unregister_client(&kp_display_notifier_block);

@@ -32,7 +32,7 @@ config AUTO_KPROFILES
 
 choice
 	prompt "Auto Kprofiles support"
-	default AUTO_KPROFILES_NONE
+	default AUTO_KPROFILES_SCREEN_STATE
 	help
 	  This option toggles the automated mode changer in Kprofile. When enabled,
 	  Kprofiles will utilise the notifier API(s) to transition between presently
@@ -40,6 +40,15 @@ choice
 	  of notifier API requirements, it is disabled by default.
 
 	  If unsure, select AUTO_KPROFILES_NONE.
+
+config AUTO_KPROFILES_SCREEN_STATE
+	bool "Auto Kprofiles using screen state notifier (backlight)"
+	depends on SCREEN_STATE_NOTIFIER
+	select AUTO_KPROFILES
+	help
+	  Uses the screen state notifier fired from the backlight core when
+	  brightness crosses the zero boundary. Works with vendor display
+	  DLKMs (e.g. sapphire msm_drm.ko) that drive the backlight class.
 
 config AUTO_KPROFILES_MSM_DRM
 	bool "Auto Kprofiles using msm_drm_notifier"

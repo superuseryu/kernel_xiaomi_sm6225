@@ -656,6 +656,22 @@ static bool check_for_block(struct wakeup_source *ws, bool hard)
 	if (wl_blocker_debug)
 		printk("Boeffla WL blocker: %s requested\n", ws->name);
 
+#ifdef CONFIG_KPROFILES
+	extern int kp_active_mode(void);
+	/* sapphire: battery profile (mode 1) additionally blocks 
+	 * wifi/bt scan noise; hard events still bypass via the check below. */
+	if (kp_active_mode() == 1) {
+		static const char *battery_extra = ";wlan_extscan_wl;wlan_pno_wl;wlan_roam_wl;NfcService;bluetooth;";
+		char bneedle[128];
+
+		if (ws->name && strlen(ws->name) < sizeof(bneedle) - 3) {
+			scnprintf(bneedle, sizeof(bneedle), ";%s;", ws->name);
+			if (strstr(battery_extra, bneedle))
+				return true;
+		}
+	}
+#endif
+
 	/* A hard event is a system wake signal (power key, wake IRQ) that must
 	 * abort an in-flight suspend. Never block one, whatever the list says. */
 	if (hard)
