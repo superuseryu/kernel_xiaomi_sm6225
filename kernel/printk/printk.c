@@ -2189,6 +2189,23 @@ static const char * const logspam_patterns[] = {
 	"[ds28e30]",
 	"irq_count)-",
 	"IMlipayService",
+	"healthd: battery",
+	"coresight-cti",
+	"Can't find valid F2FS filesystem",
+	"trimming hierarchy from",
+	"Trapping CNTVCT access",
+	"cpu_thermal_init",
+	"core_ctl: Init CPU",
+	"Falling back to sysfs fallback",
+	"Direct firmware load for",
+	"slg_",
+	"w1 send data:",
+	"w1 recv ",
+	"w1 read length data:",
+	"w1 data: ",
+	"No component display",
+	"index = ",
+	"Avail curr from USB",
 };
 
 static bool is_logspam_msg(const char *msg)
