@@ -12,6 +12,7 @@
 #define _LINUX_CPUIDLE_H
 
 #include <linux/percpu.h>
+#include <linux/preempt.h>
 #include <linux/list.h>
 #include <linux/hrtimer.h>
 #include <linux/android_kabi.h>
@@ -290,6 +291,10 @@ void teo_cpu_set_util_threshold(int cpu, unsigned long util);
 				is_retention)				\
 ({									\
 	int __ret = 0;							\
+									\
+	/* work arrived meanwhile: don't go idle only to wake at once */\
+	if (need_resched())					\
+		return -1;					\
 									\
 	if (!idx) {							\
 		cpu_do_idle();						\
