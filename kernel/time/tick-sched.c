@@ -270,6 +270,14 @@ static bool check_tick_dependency(atomic_t *dep)
 {
 	int val = atomic_read(dep);
 
+	/*
+	 * Mainline 82b915051d32: skip the per-bit tracepoint checks when the
+	 * tick_stop tracepoint is not enabled; return whether a dependency
+	 * exists (!!val, fixed from the original !val).
+	 */
+	if (likely(!tracepoint_enabled(tick_stop)))
+		return !!val;
+
 	if (val & TICK_DEP_MASK_POSIX_TIMER) {
 		trace_tick_stop(0, TICK_DEP_MASK_POSIX_TIMER);
 		return true;
