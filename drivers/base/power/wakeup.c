@@ -649,6 +649,10 @@ static bool wl_blocker_listed(struct wakeup_source *ws)
 // AP: Function to check if a wakelock is on the wakelock blocker list
 static bool check_for_block(struct wakeup_source *ws, bool hard)
 {
+#ifdef CONFIG_KPROFILES
+	extern int kp_active_mode(void);
+#endif
+
 	if (!ws)
 		return false;
 
@@ -657,7 +661,6 @@ static bool check_for_block(struct wakeup_source *ws, bool hard)
 		printk("Boeffla WL blocker: %s requested\n", ws->name);
 
 #ifdef CONFIG_KPROFILES
-	extern int kp_active_mode(void);
 	/* sapphire: battery profile (mode 1) additionally blocks 
 	 * wifi/bt scan noise; hard events still bypass via the check below. */
 	if (kp_active_mode() == 1) {
