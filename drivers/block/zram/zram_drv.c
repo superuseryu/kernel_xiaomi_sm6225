@@ -421,6 +421,7 @@ static ssize_t new_store(struct device *dev,
 }
 
 #ifdef CONFIG_ZRAM_WRITEBACK
+#if defined(CONFIG_ZRAM_WRITEBACK) && defined(CONFIG_MIUI_ZRAM_MEMORY_TRACKING)
 static ssize_t low_compress_ratio_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t len)
 {
@@ -446,6 +447,7 @@ static ssize_t low_compress_ratio_show(struct device *dev,
 {
 	return scnprintf(buf, PAGE_SIZE, "%u\n", glow_compress_ratio);
 }
+#endif
 
 static ssize_t writeback_limit_enable_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t len)
@@ -1844,7 +1846,9 @@ static DEVICE_ATTR_RW(time_list);
 static DEVICE_ATTR_RO(pages_life);
 static DEVICE_ATTR_RO(avg_size);
 static DEVICE_ATTR_RO(origin_pages_max);
+#if defined(CONFIG_ZRAM_WRITEBACK) && defined(CONFIG_MIUI_ZRAM_MEMORY_TRACKING)
 static DEVICE_ATTR_RW(low_compress_ratio);
+#endif
 #endif
 
 static void zram_meta_free(struct zram *zram, u64 disksize)
@@ -2503,7 +2507,7 @@ static ssize_t recompress_store(struct device *dev,
 
 	ret = len;
 	for (index = 0; index < nr_pages; index++) {
-		int err;
+		int err = 0;
 
 		zram_slot_lock(zram, index);
 
@@ -3061,7 +3065,9 @@ static struct attribute *zram_disk_attrs[] = {
 	&dev_attr_pages_life.attr,
 	&dev_attr_avg_size.attr,
 	&dev_attr_origin_pages_max.attr,
+#if defined(CONFIG_ZRAM_WRITEBACK) && defined(CONFIG_MIUI_ZRAM_MEMORY_TRACKING)
 	&dev_attr_low_compress_ratio.attr,
+#endif
 #endif
 	NULL,
 };

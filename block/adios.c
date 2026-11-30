@@ -906,10 +906,11 @@ static bool adios_bio_merge(struct request_queue *q, struct bio *bio,
 
 static bool merge_or_insert_to_dl_tree(struct adios_data *ad,
 		struct request *rq, struct request_queue *q, struct list_head *free) {
+	bool dl_idx;
+
 	if (blk_mq_sched_try_insert_merge(q, rq, free))
 		return true;
 
-	bool dl_idx;
 	dl_idx = adios_optype_not_read(rq);
 	add_to_dl_tree(ad, dl_idx, rq);
 
@@ -1063,11 +1064,14 @@ static int cmp_rq_pos(void *priv,
 
 // Update the elevator direction
 static void update_elv_direction(struct adios_data *ad) {
+	bool page;
+	struct list_head *q;
+	struct request *rq_a, *rq_b;
+	u64 pos_a, pos_b, avg_rq_pos;
+
 	if (!ad->is_rotational)
 		return;
 
-	bool page;
-	struct list_head *q;
 	page = ad->bq_page;
 	q = &ad->batch_queue[page][1];
 	if (ad->bq_batch_order[page] < ADIOS_BO_ELEVATOR || list_empty(q)) {
@@ -1076,11 +1080,11 @@ static void update_elv_direction(struct adios_data *ad) {
 	}
 
 	// Get first and last request positions in the queue
-	struct request *rq_a = list_first_entry(q, struct request, queuelist);
-	struct request *rq_b = list_last_entry (q, struct request, queuelist);
-	u64 pos_a = blk_rq_pos(rq_a);
-	u64 pos_b = blk_rq_pos(rq_b);
-	u64 avg_rq_pos = (pos_a + pos_b) >> 1;
+	rq_a = list_first_entry(q, struct request, queuelist);
+	rq_b = list_last_entry (q, struct request, queuelist);
+	pos_a = blk_rq_pos(rq_a);
+	pos_b = blk_rq_pos(rq_b);
+	avg_rq_pos = (pos_a + pos_b) >> 1;
 
 	ad->elv_direction = !!(ad->head_pos > avg_rq_pos);
 }
@@ -1363,6 +1367,10 @@ static void adios_completed_request(struct request *rq, u64 now) {
 	struct adios_data *ad = rq->q->elevator->elevator_data;
 	struct adios_rq_data *rd = get_rq_data(rq);
 	union adios_in_flight_rqs ifr = { .scalar = 0 };
+	unsigned long flags;
+	u8 optype;
+	struct adios_pcpu_completion *pc;
+	u64 lct, latency;
 
 	if (op_is_flush(rq->cmd_flags) || !rd)
 		return;
@@ -1375,11 +1383,7 @@ static void adios_completed_request(struct request *rq, u64 now) {
 		ifr.scalar = atomic64_sub_return(
 			ifr_to_sub.scalar, &ad->in_flight_rqs.atomic);
 	}
-	unsigned long flags;
-	u8 optype;
 	optype = adios_optype(rq);
-
-	struct adios_pcpu_completion *pc;
 
 	local_irq_save(flags);
 	pc = this_cpu_ptr(ad->pcpu_completion);
@@ -1393,7 +1397,7 @@ static void adios_completed_request(struct request *rq, u64 now) {
 		return;
 	}
 
-	u64 lct = pc->last_completed_time ?: rq->io_start_time_ns;
+	lct = pc->last_completed_time ?: rq->io_start_time_ns;
 	pc->last_completed_time = (ifr.count) ? now : 0;
 
 	if (!rq->io_start_time_ns || !rd->block_size || unlikely(now < lct)) {
@@ -1401,7 +1405,7 @@ static void adios_completed_request(struct request *rq, u64 now) {
 		return;
 	}
 
-	u64 latency = now - lct;
+	latency = now - lct;
 
 	u32 weight = 1;
 	if (ad->is_rotational) {
@@ -1749,12 +1753,12 @@ static ssize_t adios_batch_limit_##name##_show( \
 } \
 static ssize_t adios_batch_limit_##name##_store( \
 		struct elevator_queue *e, const char *page, size_t count) { \
+	struct adios_data *ad = e->elevator_data; \
 	unsigned long max_batch; \
 	int ret; \
 	ret = kstrtoul(page, 10, &max_batch); \
 	if (ret || max_batch == 0) \
 		return -EINVAL; \
-	struct adios_data *ad = e->elevator_data; \
 	ad->batch_limit[optype] = max_batch; \
 	return count; \
 }
@@ -1840,9 +1844,11 @@ static ssize_t adios_read_priority_store(
 	if (ret || prio < -20 || prio > 19)
 		return -EINVAL;
 
-	guard(spinlock_irqsave)(&ad->lock);
-	ad->dl_prio[0] = prio;
-	ad->dl_bias = 0;
+	{
+		guard(spinlock_irqsave)(&ad->lock);
+		ad->dl_prio[0] = prio;
+		ad->dl_bias = 0;
+	}
 
 	return count;
 }
