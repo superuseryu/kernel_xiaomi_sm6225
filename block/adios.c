@@ -1371,6 +1371,7 @@ static void adios_completed_request(struct request *rq, u64 now) {
 	u8 optype;
 	struct adios_pcpu_completion *pc;
 	u64 lct, latency;
+	u32 weight = 1;
 
 	if (op_is_flush(rq->cmd_flags) || !rd)
 		return;
@@ -1407,7 +1408,6 @@ static void adios_completed_request(struct request *rq, u64 now) {
 
 	latency = now - lct;
 
-	u32 weight = 1;
 	if (ad->is_rotational) {
 		sector_t current_pos = blk_rq_pos(rq);
 		// Only calculate seek distance if we have a valid last position.
