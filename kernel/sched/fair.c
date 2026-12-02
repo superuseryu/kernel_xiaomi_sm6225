@@ -5129,9 +5129,12 @@ place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int initial)
 		if (curr && curr->on_rq)
 			load += scale_load_down(curr->load.weight);
 
-		if (WARN_ON_ONCE(!load))
-			lag = 0;
-		else {
+		if (!load) {
+			/*
+			 * Empty queue (e.g. first task on a hotplugged CPU):
+			 * nothing to compensate against, keep the raw lag.
+			 */
+		} else {
 			lag *= load + scale_load_down(se->load.weight);
 			lag = div_s64(lag, load);
 		}
