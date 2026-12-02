@@ -937,10 +937,14 @@ void task_fork_bore(struct task_struct *p, struct task_struct *parent,
 	p->credit_sleep = 0;
 	p->stop_bore_update = false;
 
-	if (!static_branch_likely(&sched_bore_key) || !task_is_bore_eligible(p))
+	if (!static_branch_likely(&sched_bore_key))
 		return;
 
 	rcu_read_lock();
+	if (!task_is_bore_eligible(p)) {
+		rcu_read_unlock();
+		return;
+	}
 	if (clone_flags & CLONE_THREAD) {
 		struct task_struct *leader = p->group_leader;
 
@@ -1065,8 +1069,7 @@ int sched_burst_protect_slice_lv_update_handler(struct ctl_table *table,
 	if (ret || !write)
 		return ret;
 
-	if (sched_burst_protect_slice_lv == 1 ||
-	    sched_burst_protect_slice_lv == 2)
+	if (sched_burst_protect_slice_lv >= 1)
 		static_branch_enable(&sched_burst_protect_slice_cond_key);
 	else
 		static_branch_disable(&sched_burst_protect_slice_cond_key);
@@ -7993,7 +7996,8 @@ static int find_energy_efficient_cpu(struct task_struct *p, int prev_cpu, int sy
 	 * previously touched Big cores are evaluated by EAS and packed onto
 	 * Little cores rather than keeping Big cores awake.
 	 */
-	if ((available_idle_cpu(prev_cpu) || cpu_rq(prev_cpu)->nr_running == 0) &&
+	if (!uclamp_boosted(p) &&
+	    (available_idle_cpu(prev_cpu) || cpu_rq(prev_cpu)->nr_running == 0) &&
 	    cpumask_test_cpu(prev_cpu, p->cpus_ptr) &&
 	    task_fits_cpu(p, prev_cpu)) {
 		struct perf_domain *min_pd = pd;
