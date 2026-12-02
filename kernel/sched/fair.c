@@ -4885,8 +4885,11 @@ static inline int util_fits_cpu(unsigned long util,
 	if (capacity_orig) {
 		capacity_orig_thermal = capacity_orig;
 	} else {
+		unsigned long th_pressure = arch_scale_thermal_pressure(cpu);
+
 		capacity_orig = capacity_orig_of(cpu);
-		capacity_orig_thermal = capacity_orig - arch_scale_thermal_pressure(cpu);
+		capacity_orig_thermal = (capacity_orig > th_pressure) ?
+					(capacity_orig - th_pressure) : 1;
 	}
 
 	/*
@@ -7838,7 +7841,12 @@ compute_energy(struct task_struct *p, int dst_cpu, struct perf_domain *pd)
 	unsigned long energy = 0;
 	int cpu;
 
-	_cpu_cap -= arch_scale_thermal_pressure(cpumask_first(pd_mask));
+	{
+		unsigned long th_pressure =
+			arch_scale_thermal_pressure(cpumask_first(pd_mask));
+
+		_cpu_cap = (cpu_cap > th_pressure) ? (cpu_cap - th_pressure) : 1;
+	}
 
 	/*
 	 * The capacity state of CPUs of the current rd can be driven by CPUs
