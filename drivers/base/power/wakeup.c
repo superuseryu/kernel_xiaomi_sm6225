@@ -661,10 +661,10 @@ static bool check_for_block(struct wakeup_source *ws, bool hard)
 		printk("Boeffla WL blocker: %s requested\n", ws->name);
 
 #ifdef CONFIG_KPROFILES
-	/* sapphire: battery profile (mode 1) additionally blocks 
-	 * wifi/bt scan noise; hard events still bypass via the check below. */
+	/* sapphire: battery profile (mode 1) suppresses NFC/BT background
+	 * noise without blocking WLAN scan/roam locks; hard events still bypass. */
 	if (kp_active_mode() == 1) {
-		static const char *battery_extra = ";wlan_extscan_wl;wlan_pno_wl;wlan_roam_wl;NfcService;bluetooth;";
+		static const char *battery_extra = ";NfcService;bluetooth;";
 		char bneedle[128];
 
 		if (ws->name && strlen(ws->name) < sizeof(bneedle) - 3) {
