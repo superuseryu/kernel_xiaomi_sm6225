@@ -2149,14 +2149,6 @@ compress_again:
 	 * from the slow path and handle has already been allocated.
 	 */
 	if (!handle) {
-		/*
-		 * Free old slot memory early before allocating the new handle.
-		 * Prevents holding both old and new objects in zsmalloc simultaneously,
-		 * reducing pool memory spikes and writestalls under memory pressure.
-		 */
-		zram_slot_lock(zram, index);
-		zram_free_page(zram, index);
-		zram_slot_unlock(zram, index);
 		handle = zs_malloc(zram->mem_pool, comp_len,
 				__GFP_KSWAPD_RECLAIM |
 				__GFP_NOWARN |
@@ -2202,8 +2194,7 @@ out:
 	 * before overwriting unused sectors.
 	 */
 	zram_slot_lock(zram, index);
-	if (flags == ZRAM_SAME)
-		zram_free_page(zram, index);
+	zram_free_page(zram, index);
 
 	if (comp_len == PAGE_SIZE) {
 		zram_set_flag(zram, index, ZRAM_HUGE);
