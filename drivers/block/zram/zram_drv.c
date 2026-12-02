@@ -52,6 +52,16 @@ static DEFINE_MUTEX(zram_index_mutex);
 
 static int zram_major;
 static const char *default_compressor = CONFIG_ZRAM_DEF_COMP;
+#if IS_ENABLED(CONFIG_ZRAM_MULTI_COMP) && IS_ENABLED(CONFIG_CRYPTO_ZSTD)
+static const char *default_recompressor = "zstd";
+#else
+static const char *default_recompressor;
+#endif
+
+static bool zram_static_alg(const char *alg)
+{
+	return alg == default_compressor || alg == default_recompressor;
+}
 
 /* Module params (documentation at end) */
 static unsigned int num_devices = 1;
@@ -1349,7 +1359,7 @@ static ssize_t comp_algorithm_show(struct device *dev,
 static void comp_algorithm_set(struct zram *zram, u32 prio, const char *alg)
 {
 	/* Do not kfree() algs that we didn't allocate, IOW the default ones */
-	if (zram->comp_algs[prio] != default_compressor)
+	if (!zram_static_alg(zram->comp_algs[prio]))
 		kfree(zram->comp_algs[prio]);
 	zram->comp_algs[prio] = alg;
 }
@@ -1418,10 +1428,10 @@ static int __comp_algorithm_store(struct zram *zram, u32 prio,
                 return -EBUSY;
         }
 
-        comp_algorithm_set(zram, prio, compressor);
-
-        if (prio >= ZRAM_SECONDARY_COMP)
+        if (prio >= ZRAM_SECONDARY_COMP && !zram->comp_algs[prio])
                 zram->num_active_comps++;
+
+        comp_algorithm_set(zram, prio, compressor);
 
         up_write(&zram->init_lock);
 
@@ -2794,6 +2804,11 @@ static void zram_reset_device(struct zram *zram)
 	part_stat_set_all(zram->disk->part0, 0);
 
 	comp_algorithm_set(zram, ZRAM_PRIMARY_COMP, default_compressor);
+	if (default_recompressor)
+		comp_algorithm_set(zram, ZRAM_SECONDARY_COMP, default_recompressor);
+	for (prio = ZRAM_SECONDARY_COMP + 1; prio < ZRAM_MAX_COMPS; prio++)
+		comp_algorithm_set(zram, prio, NULL);
+	zram->num_active_comps = default_recompressor ? 2 : 1;
 
 #ifdef CONFIG_MIUI_ZRAM_MEMORY_TRACKING
 	free_pages_life(zram->pages_life);
@@ -3033,6 +3048,7 @@ static struct attribute *zram_disk_attrs[] = {
 	&dev_attr_comp_algorithm.attr,
 #ifdef CONFIG_ZRAM_MULTI_COMP
 	&dev_attr_recomp_algorithm.attr,
+	&dev_attr_recompress.attr,
 #endif
 #ifdef CONFIG_ZRAM_WRITEBACK
 	&dev_attr_backing_dev.attr,
@@ -3145,7 +3161,12 @@ static int zram_add(void)
 	device_add_disk(NULL, zram->disk, zram_disk_attr_groups);
 
 	zram->comp_algs[ZRAM_PRIMARY_COMP] = default_compressor;
-        zram->num_active_comps = 1;
+	if (default_recompressor) {
+		zram->comp_algs[ZRAM_SECONDARY_COMP] = default_recompressor;
+		zram->num_active_comps = 2;
+	} else {
+		zram->num_active_comps = 1;
+	}
 
 	zram_debugfs_register(zram);
 	pr_info("Added device: %s\n", zram->disk->disk_name);
