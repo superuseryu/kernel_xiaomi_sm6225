@@ -113,6 +113,15 @@ config CPU_FREQ_DEFAULT_GOV_SCHEDUTIL
 	  have a look at the help section of that governor. The fallback
 	  governor will be 'performance'.
 
+config CPU_FREQ_DEFAULT_GOV_VORPAL
+	bool "vorpal"
+	depends on SMP
+	select CPU_FREQ_GOV_VORPAL
+	select CPU_FREQ_GOV_PERFORMANCE
+	help
+	  Use the 'vorpal' CPUFreq governor by default. Vorpal is a
+	  schedutil-derived tri-cluster governor with gaming/daily profiles.
+
 endchoice
 
 config CPU_FREQ_GOV_PERFORMANCE
@@ -223,14 +232,6 @@ config CPU_FREQ_GOV_REFLEX
 	  GKI 5.15 (android13-5.15-lts) / sapphire (SM6225).
 
 	  If in doubt, say M.
-
-config CPU_FREQ_DEFAULT_GOV_VORPAL
-	bool "vorpal"
-	depends on CPU_FREQ && SMP
-	select CPU_FREQ_GOV_VORPAL
-	help
-	  Use the 'vorpal' CPUFreq governor by default. Vorpal is a
-	  schedutil-derived tri-cluster governor with gaming/daily profiles.
 
 config CPU_FREQ_GOV_VORPAL
 	bool "'vorpal' cpufreq policy governor"
