@@ -2206,6 +2206,22 @@ static const char * const logspam_patterns[] = {
 	"No component display",
 	"index = ",
 	"Avail curr from USB",
+	"[FTS_TS/I]",
+	"xiaomi_touch_dev_ioctl",
+	"msm_register_pm_qos_latency_controls: could not find component",
+	"msm_vidc: err : ",
+	"QCOM-BATT: pl_notifier_call:",
+	"baseband_guard: pid ",
+	"binder: undelivered transaction",
+	"BpBinder: onLastStrongRef",
+	"servicemanager: ",
+	"vndservicemanager: ",
+	"AidlLazyServiceRegistrar: ",
+	"libprocessgroup: Removed cgroup",
+	"QSEECOM: qseecom_vaddr_unmap:",
+	"of_batterydata_get_best_profile:",
+	"cnss_prealloc: created mempool",
+	"fastrpc soc:qcom,msm_fastrpc:",
 };
 
 static bool is_logspam_msg(const char *msg)
