@@ -2175,7 +2175,6 @@ static const char * const logspam_patterns[] = {
 	"cdsp-loader soc:qcom",
 	"mi_thermal_notifier",
 	"disagrees about version of symbol",
-	"KernelSU:",
 	"susfs:",
 	"st21nfc",
 	"pm7250b_charger",
