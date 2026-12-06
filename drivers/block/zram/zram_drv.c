@@ -1985,10 +1985,10 @@ static int zram_bvec_read_from_bdev(struct zram *zram, struct page *page,
 
 /*
  * Reads (decompresses if needed) a page from zspool (zsmalloc).
- * Corresponding ZRAM slot should be locked.
+ * Caller must hold zram_slot_lock(zram, index).
  */
-static int zram_read_from_zspool(struct zram *zram, struct page *page,
-				 u32 index)
+static int __zram_read_from_zspool(struct zram *zram, struct page *page,
+				   u32 index)
 {
 	struct zcomp_strm *zstrm;
 	unsigned long handle;
@@ -1996,7 +1996,6 @@ static int zram_read_from_zspool(struct zram *zram, struct page *page,
 	void *src, *dst;
 	int ret;
 
-	zram_slot_lock(zram, index);
 	handle = zram_get_handle(zram, index);
 	if (!handle || zram_test_flag(zram, index, ZRAM_SAME)) {
 		unsigned long value;
@@ -2006,7 +2005,6 @@ static int zram_read_from_zspool(struct zram *zram, struct page *page,
 		mem = kmap_atomic(page);
 		zram_fill_page(mem, PAGE_SIZE, value);
 		kunmap_atomic(mem);
-		zram_slot_unlock(zram, index);
 		return 0;
 	}
 
@@ -2028,11 +2026,22 @@ static int zram_read_from_zspool(struct zram *zram, struct page *page,
 		zcomp_stream_put(zram->comps[zram_get_priority(zram, index)]);
 	}
 	zs_unmap_object(zram->mem_pool, handle);
-	zram_slot_unlock(zram, index);
 
 	/* Should NEVER happen. Return bio error if it does. */
 	if (WARN_ON(ret))
 		pr_err("Decompression failed! err=%d, page=%u\n", ret, index);
+
+	return ret;
+}
+
+static int zram_read_from_zspool(struct zram *zram, struct page *page,
+				 u32 index)
+{
+	int ret;
+
+	zram_slot_lock(zram, index);
+	ret = __zram_read_from_zspool(zram, page, index);
+	zram_slot_unlock(zram, index);
 
 	return ret;
 }
@@ -2314,7 +2323,7 @@ static int zram_recompress(struct zram *zram, u32 index, struct page *page,
 	if (comp_len_old < threshold)
 		return 0;
 
-	ret = zram_read_from_zspool(zram, page, index);
+	ret = __zram_read_from_zspool(zram, page, index);
 	if (ret)
 		return ret;
 
@@ -2415,7 +2424,7 @@ static ssize_t recompress_store(struct device *dev,
 {
 	u32 prio = ZRAM_SECONDARY_COMP, prio_max = ZRAM_MAX_COMPS;
 	struct zram *zram = dev_to_zram(dev);
-	unsigned long nr_pages = zram->disksize >> PAGE_SHIFT;
+	unsigned long nr_pages;
 	char *args, *param, *val, *algo = NULL;
 	u32 mode = 0, threshold = 0;
 	unsigned long index;
@@ -2464,6 +2473,7 @@ static ssize_t recompress_store(struct device *dev,
 		ret = -EINVAL;
 		goto release_init_lock;
 	}
+	nr_pages = zram->disksize >> PAGE_SHIFT;
 
 	if (algo) {
 		bool found = false;
