@@ -2025,6 +2025,7 @@ static void bbr3_init(struct sock *sk)
 	struct bbr3 **bbr3_ptr = (struct bbr3 **)inet_csk_ca(sk);
 	struct bbr3 *bbr;
 
+	*bbr3_ptr = NULL;
 	bbr = kmalloc(sizeof(struct bbr3), GFP_ATOMIC);
 	if (unlikely(!bbr))
 		return;
