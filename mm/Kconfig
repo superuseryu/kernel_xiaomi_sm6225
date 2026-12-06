@@ -111,7 +111,7 @@ config CLEAN_LOW_RATIO
 	int "Default value for vm.clean_low_ratio"
 	depends on SYSCTL
 	range 0 100
-	default 10
+	default 5
 	help
 	  This option sets the default value for vm.clean_low_ratio sysctl knob.
 
@@ -133,7 +133,7 @@ config CLEAN_MIN_RATIO
 	int "Default value for vm.clean_min_ratio"
 	depends on SYSCTL
 	range 0 100
-	default 5
+	default 3
 	help
 	  This option sets the default value for vm.clean_min_ratio sysctl knob.
 

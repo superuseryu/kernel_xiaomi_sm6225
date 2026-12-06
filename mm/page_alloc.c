@@ -439,7 +439,7 @@ compound_page_dtor * const compound_page_dtors[NR_COMPOUND_DTORS] = {
 int min_free_kbytes = 1024;
 int user_min_free_kbytes = 65536;
 int watermark_boost_factor __read_mostly = 0;
-int watermark_scale_factor = 30;
+int watermark_scale_factor = 20;
 
 static unsigned long nr_kernel_pages __initdata;
 static unsigned long nr_all_pages __initdata;

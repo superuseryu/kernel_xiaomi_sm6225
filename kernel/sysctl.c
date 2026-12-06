@@ -2757,7 +2757,7 @@ static struct ctl_table kern_table[] = {
 	{ }
 };
 
-int vm_kcompressd = 24;
+int vm_kcompressd = 64;
 static int SYSCTL_KCOMPRESS_FIFO_SIZE = KCOMPRESS_FIFO_SIZE;
 
 static struct ctl_table vm_table[] = {
