@@ -38,6 +38,7 @@
 #include <linux/sysfs.h>
 #include <linux/types.h>
 #include <linux/workqueue.h>
+#include <linux/thermal.h>
 #include <linux/atomic.h>
 #include <linux/list.h>
 #include <linux/suspend.h>
@@ -232,12 +233,21 @@ extern int rfx_setattr_sugov_gki515(struct task_struct *t);
 /* Data structures & global state */
 
 static atomic_t rfx_gaming = ATOMIC_INIT(0);
+static atomic_t rfx_thermal_guard = ATOMIC_INIT(1);
+static atomic_t rfx_therm_cap_pct = ATOMIC_INIT(100);
+static atomic_t rfx_active_policies = ATOMIC_INIT(0);
+static atomic_t rfx_suspended = ATOMIC_INIT(0);
 static atomic64_t rfx_big_high_demand_since = ATOMIC64_INIT(0);
 static atomic64_t rfx_input_ts = ATOMIC64_INIT(0);
 static atomic64_t rfx_tap_ts = ATOMIC64_INIT(0);
 
 static LIST_HEAD(rfx_policy_list);
 static DEFINE_SPINLOCK(rfx_policy_list_lock);
+
+#define RFX_THERM_POLL_MS		1000
+#define RFX_THERM_HYST_MC		2000
+
+static int rfx_therm_stage;
 
 static inline bool rfx_gaming_enabled(void)
 {
@@ -364,6 +374,100 @@ struct rfx_cpu {
 
 static DEFINE_PER_CPU(struct rfx_cpu, rfx_cpu);
 
+static void rfx_therm_work_fn(struct work_struct *work);
+static DECLARE_DELAYED_WORK(rfx_therm_work, rfx_therm_work_fn);
+
+static int rfx_read_tz_mc(const char *name)
+{
+	struct thermal_zone_device *tz;
+	int temp = 0;
+
+	tz = thermal_zone_get_zone_by_name(name);
+	if (IS_ERR_OR_NULL(tz))
+		return -ENODEV;
+	if (thermal_zone_get_temp(tz, &temp))
+		return -EINVAL;
+	if (temp < 0 || temp > 150000)
+		return -EINVAL;
+	return temp;
+}
+
+static unsigned int rfx_therm_stage_to_pct(int stage)
+{
+	switch (stage) {
+	case 4:
+		return 50U;
+	case 3:
+		return 62U;
+	case 2:
+		return 74U;
+	case 1:
+		return 85U;
+	default:
+		return 100U;
+	}
+}
+
+static void rfx_therm_notify_policies(void)
+{
+	struct rfx_policy *p;
+	unsigned long flags;
+
+	spin_lock_irqsave(&rfx_policy_list_lock, flags);
+	list_for_each_entry(p, &rfx_policy_list, gov_node)
+		WRITE_ONCE(p->limits_changed, true);
+	spin_unlock_irqrestore(&rfx_policy_list_lock, flags);
+}
+
+static void rfx_therm_work_fn(struct work_struct *work)
+{
+	static const int skin_th[5]  = { 0, 40000, 42000, 44000, 46000 };
+	static const int xo_th[5]    = { 0, 43000, 45500, 47500, 50000 };
+	static const int batt_th[5]  = { 0, 40500, 42000, 43500, 45000 };
+	static const int cpuss_th[5] = { 0, 72000, 78000, 84000, 88000 };
+	int offset = rfx_gaming_enabled() ? 2000 : 0;
+	int skin, xo, batt, cpuss;
+	int target = 0, st;
+	unsigned int old_pct, new_pct;
+
+	if (!atomic_read(&rfx_thermal_guard)) {
+		rfx_therm_stage = 0;
+		old_pct = (unsigned int)atomic_xchg(&rfx_therm_cap_pct, 100);
+		if (old_pct != 100U)
+			rfx_therm_notify_policies();
+		goto rearm;
+	}
+
+	skin  = rfx_read_tz_mc("quiet-therm-usr");
+	xo    = rfx_read_tz_mc("xo-therm");
+	batt  = rfx_read_tz_mc("battery");
+	cpuss = rfx_read_tz_mc("cpuss-0");
+
+	for (st = 4; st >= 1; st--) {
+		int hyst = (rfx_therm_stage >= st) ? RFX_THERM_HYST_MC : 0;
+
+		if ((skin  >= 0 && skin  >= skin_th[st]  + offset - hyst) ||
+		    (xo    >= 0 && xo    >= xo_th[st]    + offset - hyst) ||
+		    (batt  >= 0 && batt  >= batt_th[st]  + offset - hyst) ||
+		    (cpuss >= 0 && cpuss >= cpuss_th[st] - hyst)) {
+			target = st;
+			break;
+		}
+	}
+
+	rfx_therm_stage = target;
+	new_pct = rfx_therm_stage_to_pct(target);
+	old_pct = (unsigned int)atomic_xchg(&rfx_therm_cap_pct, (int)new_pct);
+	if (old_pct != new_pct)
+		rfx_therm_notify_policies();
+
+rearm:
+	if (atomic_read(&rfx_active_policies) > 0 &&
+	    !atomic_read(&rfx_suspended))
+		mod_delayed_work(system_wq, &rfx_therm_work,
+				 msecs_to_jiffies(RFX_THERM_POLL_MS));
+}
+
 static inline struct rfx_tunables *to_rfx_tunables(struct gov_attr_set *attr_set)
 {
 	return container_of(attr_set, struct rfx_tunables, attr_set);
@@ -451,7 +555,7 @@ static unsigned int rfx_thermal_headroom_pct(struct rfx_policy *p,
 					     unsigned int *baseline)
 {
 	struct cpufreq_policy *pol = p->policy;
-	unsigned int press_pct = 100, clamp_pct = 100;
+	unsigned int press_pct = 100, clamp_pct = 100, therm_pct = 100;
 	unsigned int pmax = READ_ONCE(pol->max);
 	unsigned long press;
 
@@ -472,7 +576,10 @@ static unsigned int rfx_thermal_headroom_pct(struct rfx_policy *p,
 		clamp_pct = (unsigned int)(((u64)pmax * 100 + *baseline - 1) /
 					   *baseline);
 
-	return min(press_pct, clamp_pct);
+	if (atomic_read(&rfx_thermal_guard))
+		therm_pct = (unsigned int)atomic_read(&rfx_therm_cap_pct);
+
+	return min_t(unsigned int, min(press_pct, clamp_pct), therm_pct);
 }
 
 /*
@@ -1255,8 +1362,8 @@ static unsigned int rfx_target_freq(struct rfx_policy *p, unsigned long util,
 					RFX_D_BIG_SUSTAINED_CAP_PCT);
 		}
 
-		/* Burst headroom: for high-demand bursts (>=84%), allow full ceiling to race-to-sleep */
-		if (demand_pct >= 84)
+		/* Burst headroom: only unlock full ceiling when thermally cool */
+		if (demand_pct >= 84 && fceil_pct >= 95)
 			cap = fceil;
 
 		if (freq > cap)
@@ -1923,6 +2030,8 @@ static int rfx_pm_notifier(struct notifier_block *nb, unsigned long action,
 
 	switch (action) {
 	case PM_SUSPEND_PREPARE:
+		atomic_set(&rfx_suspended, 1);
+		cancel_delayed_work_sync(&rfx_therm_work);
 		spin_lock_irqsave(&rfx_policy_list_lock, flags);
 		list_for_each_entry(p, &rfx_policy_list, gov_node) {
 			raw_spin_lock_irqsave(&p->update_lock, pflags);
@@ -1946,6 +2055,7 @@ static int rfx_pm_notifier(struct notifier_block *nb, unsigned long action,
 		atomic64_set(&rfx_tap_ts, 0);
 		break;
 	case PM_POST_SUSPEND:
+		atomic_set(&rfx_suspended, 0);
 		spin_lock_irqsave(&rfx_policy_list_lock, flags);
 		list_for_each_entry(p, &rfx_policy_list, gov_node) {
 			raw_spin_lock_irqsave(&p->update_lock, pflags);
@@ -1962,6 +2072,9 @@ static int rfx_pm_notifier(struct notifier_block *nb, unsigned long action,
 		spin_unlock_irqrestore(&rfx_policy_list_lock, flags);
 		atomic64_set(&rfx_input_ts, 0);
 		atomic64_set(&rfx_tap_ts, 0);
+		if (atomic_read(&rfx_active_policies) > 0)
+			mod_delayed_work(system_wq, &rfx_therm_work,
+					 msecs_to_jiffies(RFX_THERM_POLL_MS));
 		break;
 	}
 	return NOTIFY_OK;
@@ -2006,9 +2119,44 @@ static ssize_t gaming_mode_store(struct gov_attr_set *attr_set,
 		}
 		spin_unlock_irqrestore(&rfx_policy_list_lock, flags);
 	}
+	if (atomic_read(&rfx_thermal_guard) &&
+	    atomic_read(&rfx_active_policies) > 0 &&
+	    !atomic_read(&rfx_suspended))
+		mod_delayed_work(system_wq, &rfx_therm_work, 0);
 	return count;
 }
 static struct governor_attr gaming_mode = __ATTR_RW(gaming_mode);
+
+static ssize_t thermal_guard_show(struct gov_attr_set *attr_set, char *buf)
+{
+	return sprintf(buf, "%u\n", atomic_read(&rfx_thermal_guard));
+}
+static ssize_t thermal_guard_store(struct gov_attr_set *attr_set,
+				   const char *buf, size_t count)
+{
+	unsigned int val;
+
+	if (kstrtouint(buf, 10, &val) || val > 1)
+		return -EINVAL;
+
+	atomic_set(&rfx_thermal_guard, val);
+	if (!val) {
+		rfx_therm_stage = 0;
+		atomic_set(&rfx_therm_cap_pct, 100);
+		rfx_therm_notify_policies();
+	} else if (atomic_read(&rfx_active_policies) > 0 &&
+		   !atomic_read(&rfx_suspended)) {
+		mod_delayed_work(system_wq, &rfx_therm_work, 0);
+	}
+	return count;
+}
+static struct governor_attr thermal_guard = __ATTR_RW(thermal_guard);
+
+static ssize_t thermal_cap_pct_show(struct gov_attr_set *attr_set, char *buf)
+{
+	return sprintf(buf, "%u\n", atomic_read(&rfx_therm_cap_pct));
+}
+static struct governor_attr thermal_cap_pct = __ATTR_RO(thermal_cap_pct);
 
 static struct attribute *rfx_attrs[] = {
 	&rate_limit_us.attr,
@@ -2036,10 +2184,17 @@ static void rfx_gaming_attr(struct rfx_policy *p, bool want)
 	if (want == p->gaming_attr)
 		return;
 	if (want) {
-		if (!sysfs_add_file_to_group(kobj, &gaming_mode.attr, NULL))
+		if (!sysfs_add_file_to_group(kobj, &gaming_mode.attr, NULL)) {
+			if (sysfs_add_file_to_group(kobj, &thermal_guard.attr, NULL))
+				pr_warn("vorpal: failed to add thermal_guard attr\n");
+			if (sysfs_add_file_to_group(kobj, &thermal_cap_pct.attr, NULL))
+				pr_warn("vorpal: failed to add thermal_cap_pct attr\n");
 			p->gaming_attr = true;
+		}
 	} else if (have_governor_per_policy()) {
 		sysfs_remove_file_from_group(kobj, &gaming_mode.attr, NULL);
+		sysfs_remove_file_from_group(kobj, &thermal_guard.attr, NULL);
+		sysfs_remove_file_from_group(kobj, &thermal_cap_pct.attr, NULL);
 		p->gaming_attr = false;
 	}
 }
@@ -2295,6 +2450,10 @@ static int rfx_start(struct cpufreq_policy *policy)
 		cpufreq_add_update_util_hook(cpu,
 			&per_cpu_ptr(&rfx_cpu, cpu)->update_util, rfx_update);
 	}
+	if (atomic_inc_return(&rfx_active_policies) == 1 &&
+	    !atomic_read(&rfx_suspended))
+		mod_delayed_work(system_wq, &rfx_therm_work,
+				 msecs_to_jiffies(RFX_THERM_POLL_MS));
 	return 0;
 }
 
@@ -2314,6 +2473,9 @@ static void rfx_stop(struct cpufreq_policy *policy)
 	spin_lock_irqsave(&rfx_policy_list_lock, flags);
 	list_del(&p->gov_node);
 	spin_unlock_irqrestore(&rfx_policy_list_lock, flags);
+
+	if (atomic_dec_return(&rfx_active_policies) == 0)
+		cancel_delayed_work_sync(&rfx_therm_work);
 
 	if (!policy->fast_switch_enabled) {
 		irq_work_sync(&p->irq_work);
@@ -2750,6 +2912,7 @@ static int __init vorpal_gov_init(void)
 
 static void __exit vorpal_gov_exit(void)
 {
+	cancel_delayed_work_sync(&rfx_therm_work);
 	cpufreq_unregister_governor(&vorpal_gov);
 #ifdef CONFIG_INPUT
 	if (rfx_input_registered) {
