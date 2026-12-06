@@ -233,20 +233,22 @@ static bool kcompressd_store(struct page *page)
 		return false;
 
 	/*
-	 * If the fifo is full, synchronously swap out the head page
-	 * currently queued to make room for this one.
+	 * If the fifo is full, pop the oldest queued page under lock so we
+	 * can synchronously swap it out after releasing the lock, then enqueue
+	 * the new page while still holding kcompress_fifo_lock.
 	 */
-	spin_lock_irqsave(&kcd->kcompress_fifo_lock, flags);
-	if (kfifo_len(kcd->kcompress_fifo) >= sysctl_kcompressd * sizeof(page) &&
-			unlikely(!kfifo_out(kcd->kcompress_fifo, &head, sizeof(page)))) {
-		spin_unlock_irqrestore(&kcd->kcompress_fifo_lock, flags);
-		return false;
-	}
-	spin_unlock_irqrestore(&kcd->kcompress_fifo_lock, flags);
-
 	get_page(page);
 
+	spin_lock_irqsave(&kcd->kcompress_fifo_lock, flags);
+	if (kfifo_len(kcd->kcompress_fifo) >= sysctl_kcompressd * sizeof(page) &&
+	    unlikely(!kfifo_out(kcd->kcompress_fifo, &head, sizeof(page)))) {
+		spin_unlock_irqrestore(&kcd->kcompress_fifo_lock, flags);
+		put_page(page);
+		return false;
+	}
 	ret = kfifo_in(kcd->kcompress_fifo, &page, sizeof(page));
+	spin_unlock_irqrestore(&kcd->kcompress_fifo_lock, flags);
+
 	if (likely(ret))
 		wake_up_interruptible(&kcd->kcompressd_wait);
 	else

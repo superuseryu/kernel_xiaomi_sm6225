@@ -1365,7 +1365,7 @@ static void comp_algorithm_set(struct zram *zram, u32 prio, const char *alg)
 }
 
 #ifdef CONFIG_ZRAM_MULTI_COMP
-u8 __read_mostly sysctl_zram_recomp_immediate = 1;
+u8 __read_mostly sysctl_zram_recomp_immediate = 0;
 
 static int zram_ir_sysctl_zero = 0;
 static int zram_ir_sysctl_three = 3;
@@ -2318,6 +2318,9 @@ static int zram_recompress(struct zram *zram, u32 index, struct page *page,
 	if (ret)
 		return ret;
 
+	/* Slot touched for recompression: clear ZRAM_IDLE like mainline */
+	zram_clear_flag(zram, index, ZRAM_IDLE);
+
 	class_index_old = zs_lookup_class_index(zram->mem_pool, comp_len_old);
 	/*
 	 * Iterate the secondary comp algorithms list (in order of priority)
@@ -2352,6 +2355,7 @@ static int zram_recompress(struct zram *zram, u32 index, struct page *page,
 		if (class_index_new >= class_index_old ||
 		    (threshold && comp_len_new >= threshold)) {
 			zcomp_stream_put(zram->comps[prio]);
+			zstrm = NULL;
 			continue;
 		}
 
@@ -2360,32 +2364,13 @@ static int zram_recompress(struct zram *zram, u32 index, struct page *page,
 	}
 
 	/*
-	 * We did not try to recompress, e.g. when we have only one
-	 * secondary algorithm and the page is already recompressed
-	 * using that algorithm
+	 * No secondary algorithm compressed this slot below threshold/old class.
 	 */
-	if (!zstrm)
-		return 0;
-
-	if (class_index_new >= class_index_old) {
-		/*
-		 * Secondary algorithms failed to re-compress the page
-		 * in a way that would save memory, mark the object as
-		 * incompressible so that we will not try to compress
-		 * it again.
-		 *
-		 * We need to make sure that all secondary algorithms have
-		 * failed, so we test if the number of recompressions matches
-		 * the number of active secondary algorithms.
-		 */
-		if (num_recomps == zram->num_active_comps - 1)
+	if (!zstrm) {
+		if (num_recomps && num_recomps == zram->num_active_comps - 1)
 			zram_set_flag(zram, index, ZRAM_INCOMPRESSIBLE);
 		return 0;
 	}
-
-	/* Successful recompression but above threshold */
-	if (threshold && comp_len_new >= threshold)
-		return 0;
 
 	/*
 	 * No direct reclaim (slow path) for handle allocation and no
@@ -2834,10 +2819,9 @@ static ssize_t disksize_store(struct device *dev,
 	int err;
 	u32 prio;
 
-	/* Hardcode zRAM size to 2 GB, ignore userspace input */
-	disksize = PAGE_ALIGN((u64)1024 * 1024 * 1024 * 3);
-	pr_info("zram: forcing disksize to %llu bytes (%llu GiB)\n",
-		disksize, disksize >> 30);
+	disksize = memparse(buf, NULL);
+	if (!disksize)
+		return -EINVAL;
 
 	down_write(&zram->init_lock);
 	if (init_done(zram)) {
