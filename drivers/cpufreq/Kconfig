@@ -239,8 +239,10 @@ config CPU_FREQ_GOV_VORPAL
 	select CPU_FREQ_GOV_ATTR_SET
 	select IRQ_WORK
 	help
-	  Schedutil-derived governor with tri-cluster awareness, dual
-	  gaming/daily profiles, EMA util smoothing, and thermal latching.
+	  Vorpal CPUFreq Governor v2.4 (SM6225 / GKI 5.15).
+	  Schedutil-derived governor with tri-cluster awareness, multi-core
+	  concurrency headroom, dual gaming/daily profiles, adaptive UI/tap
+	  pacing, and proactive thermal headroom control.
 	  Requires the Reflex schedutil hooks (rfx_get_util_gki515).
 
 	  If in doubt, say N.
