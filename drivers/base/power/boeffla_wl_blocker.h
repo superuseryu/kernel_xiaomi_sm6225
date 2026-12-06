@@ -26,16 +26,15 @@
  * link to stay up through idle; blocking it drops the data connection.
  * WLAN scan, roam, WoW, multicast and rx wakelocks stay unblocked to avoid
  * off-channel dwell timeouts and intermittent WiFi disconnects/stalls.
+ * BT transport locks (4a8c000.qcom,qup_uart, hal_bluetooth_lock, btsdio_wl)
+ * stay unblocked to avoid screen-off A2DP/SCO crackling and drops.
  * Per-device offenders go in the runtime sysfs 'wakelock_blocker' node.
- *
- * btsdio_wl   : QCOM/MTK BT controller idle poll (BT stays paired)
  */
 #define LIST_WL_DEFAULT \
 	"DIAG_WS;" \
-	"4e00000.ssusb;4a8c000.qcom,qup_uart;hal_bluetooth_lock;" \
+	"4e00000.ssusb;" \
 	"IPA_WS;IPA_CLIENT_APPS_WAN_CONS;IPA_CLIENT_APPS_WAN_LOW_LAT_CONS;" \
-	"IPA_CLIENT_APPS_LAN_CONS;rmnet_ipa%d;rmnet_ctl;RMNET_SHS;" \
-	"btsdio_wl"
+	"IPA_CLIENT_APPS_LAN_CONS;rmnet_ipa%d;rmnet_ctl;RMNET_SHS"
 
 #define LENGTH_LIST_WL				1024
 /* Both lists are sysfs-writable, so both get the full capacity. Deriving this

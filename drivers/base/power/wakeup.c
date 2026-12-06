@@ -630,7 +630,7 @@ static bool wl_blocker_listed(struct wakeup_source *ws)
 	char needle[128];
 	int length;
 
-	if (!ws || !wl_blocker_active)
+	if (!ws || !READ_ONCE(wl_blocker_active))
 		return false;
 
 	/* Whole ';'-delimited token. The search string is delimited at both
@@ -657,7 +657,7 @@ static bool check_for_block(struct wakeup_source *ws, bool hard)
 		return false;
 
 	// if debug mode on, print every wakelock requested
-	if (wl_blocker_debug)
+	if (READ_ONCE(wl_blocker_debug))
 		printk("Boeffla WL blocker: %s requested\n", ws->name);
 
 #ifdef CONFIG_KPROFILES
