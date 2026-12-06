@@ -21,9 +21,9 @@
  * Tunables
  * ------------------------------------------------------------------ */
 int sysctl_prefer_silver     = 1;
-int sysctl_heavy_task_thresh = 75;
-int sysctl_cpu_util_thresh   = 90;
-int sysctl_freq_ratio_thresh = 95;
+int sysctl_heavy_task_thresh = 55;
+int sysctl_cpu_util_thresh   = 80;
+int sysctl_freq_ratio_thresh = 88;
 
 /* ------------------------------------------------------------------ *
  * Debug counters
@@ -151,7 +151,11 @@ static int ps_cpu_offline_cb(unsigned int cpu)
  * ------------------------------------------------------------------ */
 static inline unsigned long ps_task_util(struct task_struct *p)
 {
-	return (unsigned long)p->se.avg.util_avg;
+	struct util_est ue = READ_ONCE(p->se.avg.util_est);
+	unsigned long est = max_t(unsigned long, ue.ewma,
+				  ue.enqueued & ~UTIL_AVG_UNCHANGED);
+
+	return max_t(unsigned long, p->se.avg.util_avg, est);
 }
 
 unsigned long ps_cpu_util(int cpu)
@@ -159,12 +163,26 @@ unsigned long ps_cpu_util(int cpu)
 	return (unsigned long)cpu_rq(cpu)->cfs.avg.util_avg;
 }
 
+static inline unsigned long ps_live_silver_cap(void)
+{
+	int first = cpumask_first(&ps_silver_mask);
+
+	if (first < nr_cpu_ids) {
+		unsigned long cap = capacity_orig_of(first);
+
+		if (cap)
+			return cap;
+	}
+	return ps_silver_cap;
+}
+
 static inline unsigned long ps_task_util_pct(struct task_struct *p)
 {
 	unsigned long util = ps_task_util(p);
-	unsigned long cap  = ps_silver_cap ? ps_silver_cap
-			   : capacity_orig_of(task_cpu(p));
+	unsigned long cap  = ps_live_silver_cap();
 
+	if (!cap)
+		cap = capacity_orig_of(task_cpu(p));
 	if (unlikely(!cap))
 		return 100;
 	return (util * 100) / cap;
@@ -184,15 +202,15 @@ static inline unsigned long ps_cpu_util_pct(int cpu)
  * ------------------------------------------------------------------ */
 bool prefer_silver_check_freq(int cpu)
 {
-	unsigned long silver_freq   = 0;
-	unsigned long gold_max_freq = 0;
+	unsigned long silver_freq     = 0;
+	unsigned long silver_max_freq = 0;
 
-	silver_freq   = (unsigned long)cpufreq_quick_get(cpu);
-	gold_max_freq = (unsigned long)cpufreq_quick_get_max(cpu);
+	silver_freq     = (unsigned long)cpufreq_quick_get(cpu);
+	silver_max_freq = (unsigned long)cpufreq_quick_get_max(cpu);
 
-	if (!silver_freq || !gold_max_freq)
+	if (!silver_freq || !silver_max_freq)
 		return true;
-	return silver_freq <= (gold_max_freq * sysctl_freq_ratio_thresh / 100);
+	return silver_freq <= (silver_max_freq * sysctl_freq_ratio_thresh / 100);
 }
 
 bool prefer_silver_check_cpu_util(int cpu)
@@ -202,6 +220,8 @@ bool prefer_silver_check_cpu_util(int cpu)
 
 bool prefer_silver_check_task_util(struct task_struct *p)
 {
+	if (uclamp_boosted(p))
+		return false;
 	return ps_task_util_pct(p) < sysctl_heavy_task_thresh;
 }
 
@@ -212,20 +232,22 @@ int find_best_silver_cpu(struct task_struct *p)
 {
 	int i;
 	int best_cpu          = -1;
-	int best_cpu_fallback = -1;
 	unsigned long min_util          = ULONG_MAX;
-	unsigned long min_util_fallback = ULONG_MAX;
-	unsigned long min_gold_util     = ULONG_MAX;
 	bool has_silver    = false;
 	bool freq_blocked  = false;
 	bool util_blocked  = false;
 	bool aff_blocked   = false;
-	bool freq_fallback = false;
 	unsigned long task_util_pct;
 	bool skip_freq_gate;
 
 	if (!sysctl_prefer_silver)
 		return -1;
+
+	if (uclamp_boosted(p)) {
+		atomic_inc(&ps_miss_count);
+		atomic_inc(&ps_miss_task_heavy);
+		return -1;
+	}
 
 	if (!ps_ensure_detected())
 		return -1;
@@ -238,9 +260,8 @@ int find_best_silver_cpu(struct task_struct *p)
 		return -1;
 	}
 
-	skip_freq_gate = (task_util_pct < 40);
+	skip_freq_gate = (task_util_pct < 35);
 
-retry:
 	for_each_cpu(i, &ps_silver_online) {
 		unsigned long cur_util;
 		unsigned long weighted_util;
@@ -252,18 +273,12 @@ retry:
 			continue;
 		}
 
-		if (!skip_freq_gate && !freq_fallback &&
-		    !prefer_silver_check_freq(i)) {
+		if (!skip_freq_gate && !prefer_silver_check_freq(i)) {
 			freq_blocked = true;
 			continue;
 		}
 
 		cur_util = ps_cpu_util(i);
-
-		if (cur_util < min_util_fallback) {
-			min_util_fallback = cur_util;
-			best_cpu_fallback = i;
-		}
 
 		if (!prefer_silver_check_cpu_util(i)) {
 			util_blocked = true;
@@ -273,7 +288,7 @@ retry:
 		if (cur_util == 0 || available_idle_cpu(i))
 			weighted_util = 0;
 		else
-			weighted_util = cur_util + (ps_silver_cap >> 3);
+			weighted_util = cur_util + (capacity_orig_of(i) >> 3);
 
 		if (weighted_util < min_util) {
 			min_util = weighted_util;
@@ -281,35 +296,9 @@ retry:
 		}
 	}
 
-	if (best_cpu < 0 && !freq_fallback && !skip_freq_gate &&
-	    freq_blocked && !aff_blocked && !util_blocked) {
-		freq_fallback = true;
-		goto retry;
-	}
-
 	if (best_cpu >= 0) {
 		atomic_inc(&ps_hit_count);
 		return best_cpu;
-	}
-
-	if (best_cpu_fallback >= 0 && !aff_blocked) {
-		unsigned long g_util;
-
-		for_each_cpu(i, cpu_online_mask) {
-			if (cpu_is_silver(i))
-				continue;
-			if (!cpumask_test_cpu(i, p->cpus_ptr))
-				continue;
-			g_util = ps_cpu_util(i);
-			if (g_util < min_gold_util)
-				min_gold_util = g_util;
-		}
-
-		if (min_gold_util == ULONG_MAX ||
-		    min_util_fallback <= (min_gold_util * 110 / 100)) {
-			atomic_inc(&ps_hit_count);
-			return best_cpu_fallback;
-		}
 	}
 
 	atomic_inc(&ps_miss_count);
