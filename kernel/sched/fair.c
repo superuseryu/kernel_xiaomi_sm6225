@@ -5519,6 +5519,9 @@ static struct sched_entity *__pick_eevdf(struct cfs_rq *cfs_rq)
 	struct sched_entity *best = NULL;
 	struct sched_entity *best_left = NULL;
 
+	if (cfs_rq->nr_running == 1)
+		return curr && curr->on_rq ? curr : __pick_first_entity(cfs_rq);
+
 	if (curr && (!curr->on_rq || !entity_eligible(cfs_rq, curr)))
 		curr = NULL;
 	best = curr;
