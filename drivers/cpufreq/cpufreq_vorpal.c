@@ -425,10 +425,10 @@ static void rfx_therm_notify_policies(void)
 
 static void rfx_therm_work_fn(struct work_struct *work)
 {
-	static const int skin_th[5]  = { 0, 40000, 42000, 44000, 46000 };
-	static const int xo_th[5]    = { 0, 43000, 45500, 47500, 50000 };
-	static const int batt_th[5]  = { 0, 40500, 42000, 43500, 45000 };
-	static const int cpuss_th[5] = { 0, 72000, 78000, 84000, 88000 };
+	static const int skin_th[5]  = { 0, 42000, 44000, 46000, 48000 };
+	static const int xo_th[5]    = { 0, 45000, 47500, 49500, 52000 };
+	static const int batt_th[5]  = { 0, 42500, 44000, 45500, 47000 };
+	static const int cpuss_th[5] = { 0, 74000, 80000, 86000, 90000 };
 	int offset = rfx_gaming_enabled() ? 2000 : 0;
 	int skin, xo, batt, cpuss;
 	int target = 0, st;
