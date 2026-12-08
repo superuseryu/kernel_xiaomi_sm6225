@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * Vorpal CPUFreq Governor v2.4 — Heterogeneous multi-core governor for Linux.
+ * Vorpal CPUFreq Governor v2.4.1 — Heterogeneous multi-core governor for Linux.
  *
  * Designed for asymmetric DynamIQ and big.LITTLE topologies with dual operating
  * profiles configurable via sysfs:
@@ -51,7 +51,7 @@
 
 /* Sched-core helpers and metadata */
 #define CPUFREQ_VORPAL_NAME	"vorpal"
-#define CPUFREQ_VORPAL_VERSION	"2.4"
+#define CPUFREQ_VORPAL_VERSION	"2.4.1"
 #define CPUFREQ_VORPAL_AUTHOR	"Templar Dev"
 
 #ifndef SCHED_FLAG_SUGOV
@@ -89,7 +89,7 @@ extern int rfx_setattr_sugov_gki515(struct task_struct *t);
 #define RFX_D_PARK_ENTER_EVALS		3
 
 /* Daily cluster caps & sustained-load lift (% of effective ceiling) */
-#define RFX_D_LITTLE_CAP_PCT		62
+#define RFX_D_LITTLE_CAP_PCT		52
 #define RFX_D_LITTLE_SUSTAINED_CAP_PCT	76
 #define RFX_D_LITTLE_LIFT_PCT		55
 #define RFX_D_LITTLE_DROP_PCT		40
@@ -103,6 +103,11 @@ extern int rfx_setattr_sugov_gki515(struct task_struct *t);
 #define RFX_D_PRIME_SUSTAINED_CAP_PCT	78
 #define RFX_D_PRIME_LIFT_PCT		64
 #define RFX_D_PRIME_DROP_PCT		44
+
+/* SM6225: userspace pins scaling_min_freq high on the big/prime cluster;
+ * allow the parked/dormant path to fall below pol->min so idle big cores
+ * can reach a low OPP instead of dwelling at the pinned floor. */
+#define RFX_D_PARK_MIN_OVERRIDE		1
 
 /* Timed wake-up interaction floor for Little cluster */
 #define RFX_D_LITTLE_FLOOR_PCT		28
@@ -425,9 +430,9 @@ static void rfx_therm_notify_policies(void)
 
 static void rfx_therm_work_fn(struct work_struct *work)
 {
-	static const int skin_th[5]  = { 0, 42000, 44000, 46000, 48000 };
-	static const int xo_th[5]    = { 0, 45000, 47500, 49500, 52000 };
-	static const int batt_th[5]  = { 0, 42500, 44000, 45500, 47000 };
+	static const int skin_th[5]  = { 0, 39000, 42000, 44500, 47000 };
+	static const int xo_th[5]    = { 0, 43000, 46000, 49000, 52000 };
+	static const int batt_th[5]  = { 0, 40000, 42000, 44000, 46500 };
 	static const int cpuss_th[5] = { 0, 74000, 80000, 86000, 90000 };
 	int offset = rfx_gaming_enabled() ? 2000 : 0;
 	int skin, xo, batt, cpuss;
@@ -1846,6 +1851,18 @@ static unsigned int rfx_next_freq(struct rfx_cpu *rfx_c, u64 time, bool gaming)
 			unsigned int fmin = max(p->policy->cpuinfo.min_freq,
 						READ_ONCE(p->policy->min));
 
+#if RFX_D_PARK_MIN_OVERRIDE
+			/*
+			 * SM6225: vendor userspace pins scaling_min_freq high
+			 * (1766400 on the gold cluster).  Once the cluster is
+			 * parked+dormant, honoring that floor wastes power;
+			 * drop to the hardware minimum instead.  Any real
+			 * unpark resets policy->min-driven freqs normally.
+			 */
+			if (p->parked && p->dormant)
+				fmin = p->policy->cpuinfo.min_freq;
+#endif
+
 			if (p->is_prime) {
 				unsigned long prime_unpark_thresh = max_cap * 38 / 100; /* 38% */
 
@@ -3080,4 +3097,4 @@ module_exit(vorpal_gov_exit);
 
 MODULE_AUTHOR("Steambot12");
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("Vorpal CPUFreq Governor v2.4");
+MODULE_DESCRIPTION("Vorpal CPUFreq Governor v2.4.1");
