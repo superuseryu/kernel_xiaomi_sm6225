@@ -1170,6 +1170,7 @@ static const char * const sapphire_dt_strip[] = {
 	"kasan=",
 	"cpufreq.default_governor=",
 	"rcu_nocbs=",
+	"rcupdate.rcu_expedited=",
 	"loglevel=",
 	"log_buf_len=",
 	"console=",
