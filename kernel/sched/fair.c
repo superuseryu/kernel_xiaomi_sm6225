@@ -5141,8 +5141,17 @@ place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int initial)
 			 * nothing to compensate against, keep the raw lag.
 			 */
 		} else {
-			lag *= load + scale_load_down(se->load.weight);
-			lag = div_s64(lag, load);
+			unsigned long weight = scale_load_down(se->load.weight);
+
+			/*
+			 * Rewrite, because the product (load + weight) * lag
+			 * can overflow s64 for a task that slept long enough
+			 * to accumulate a large lag (mainline 2f93bcb3f9aa):
+			 *
+			 *   lag_i = (load + w_i)*lag / load
+			 *         = lag + w_i*lag/load
+			 */
+			lag += div_s64(lag * weight, load);
 		}
 	}
 
