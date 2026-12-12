@@ -588,6 +588,7 @@ struct sched_entity {
 	u64				min_deadline;
 	s64				vlag;
 	u64				slice;
+	u64				max_slice;
 };
 
 struct sched_rt_entity {
