@@ -2592,8 +2592,10 @@ static int cpufreq_set_policy(struct cpufreq_policy *policy,
 	 */
 	policy->min = new_data.min;
 	policy->max = new_data.max;
-	policy->min = __resolve_freq(policy, policy->min, CPUFREQ_RELATION_L);
-	policy->max = __resolve_freq(policy, policy->max, CPUFREQ_RELATION_H);
+	policy->min = __resolve_freq(policy, policy->min,
+				     CPUFREQ_RELATION_L, NULL);
+	policy->max = __resolve_freq(policy, policy->max,
+				     CPUFREQ_RELATION_H, NULL);
 	trace_cpu_frequency_limits(policy);
 
 	arch_set_min_freq_scale(policy->related_cpus, policy->min,
