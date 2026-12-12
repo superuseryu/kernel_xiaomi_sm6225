@@ -1244,25 +1244,49 @@ static inline void __update_min_deadline(struct sched_entity *se,
 	}
 }
 
+static inline void __max_slice_update(struct sched_entity *se,
+				      struct rb_node *node)
+{
+	if (node) {
+		struct sched_entity *rse = __node_2_se(node);
+		if (rse->max_slice > se->max_slice)
+			se->max_slice = rse->max_slice;
+	}
+}
+
 /*
  * se->min_deadline = min(se->deadline, left->min_deadline, right->min_deadline)
- * Returns true (early exit) when min_deadline hasn't changed.
+ * se->max_slice    = max(se->slice, left->max_slice, right->max_slice)
+ * Returns true (early exit) when neither augmented value has changed.
  */
 static inline bool min_deadline_update(struct sched_entity *se, bool exit)
 {
 	u64 old_min_deadline = se->min_deadline;
+	u64 old_max_slice = se->max_slice;
 	struct rb_node *node = &se->run_node;
 
 	se->min_deadline = se->deadline;
 	__update_min_deadline(se, node->rb_right);
 	__update_min_deadline(se, node->rb_left);
 
-	return exit && se->min_deadline == old_min_deadline;
+	se->max_slice = se->slice;
+	__max_slice_update(se, node->rb_right);
+	__max_slice_update(se, node->rb_left);
+
+	return exit && se->min_deadline == old_min_deadline &&
+	       se->max_slice == old_max_slice;
 }
 
-RB_DECLARE_CALLBACKS(static, min_deadline_cb,
-		     struct sched_entity, run_node, min_deadline,
-		     min_deadline_update);
+static inline void min_deadline_copy(struct sched_entity *new,
+				     struct sched_entity *old)
+{
+	new->min_deadline = old->min_deadline;
+	new->max_slice = old->max_slice;
+}
+
+RB_DECLARE_CALLBACKS_MULTI(static, min_deadline_cb,
+			   struct sched_entity, run_node, min_deadline_copy,
+			   min_deadline_update);
 
 /*
  * Enqueue an entity into the rb-tree (augmented with min_deadline):
@@ -1299,6 +1323,7 @@ static void __enqueue_entity(struct cfs_rq *cfs_rq, struct sched_entity *se)
 
 	avg_vruntime_add(cfs_rq, se);
 	se->min_deadline = se->deadline;
+	se->max_slice = se->slice;
 
 	/*
 	 * Find the right place in the rbtree:
@@ -1340,6 +1365,31 @@ struct sched_entity *__pick_first_entity(struct cfs_rq *cfs_rq)
 		return NULL;
 
 	return __node_2_se(left);
+}
+
+static inline struct sched_entity *__pick_root_entity(struct cfs_rq *cfs_rq)
+{
+	struct rb_node *root = cfs_rq->tasks_timeline.rb_root.rb_node;
+
+	if (!root)
+		return NULL;
+
+	return __node_2_se(root);
+}
+
+static inline u64 cfs_rq_max_slice(struct cfs_rq *cfs_rq)
+{
+	struct sched_entity *root = __pick_root_entity(cfs_rq);
+	struct sched_entity *curr = cfs_rq->curr;
+	u64 max_slice = 0ULL;
+
+	if (curr && curr->on_rq)
+		max_slice = curr->slice;
+
+	if (root)
+		max_slice = max(max_slice, root->max_slice);
+
+	return max_slice;
 }
 
 #ifdef CONFIG_SCHED_DEBUG
@@ -5119,16 +5169,25 @@ static inline bool entity_is_long_sleeper(struct sched_entity *se)
 
 /*
  * EEVDF: save the entity's lag at dequeue time.
- * Lag = V - v_i.  Clamped to ±2 slices to prevent unbounded accumulation.
+ * Lag = V - v_i.
+ *
+ * EEVDF gives the following limit for a steady state system:
+ *
+ *   -r_max < lag < max(r_max, q)
+ *
+ * where r_max is the largest slice of any entity in the tree (tracked by
+ * the augmented rbtree), not merely our own slice — a task with a short
+ * slice must not have its lag clamped away by long-slice neighbours.
  */
 static void update_entity_lag(struct cfs_rq *cfs_rq, struct sched_entity *se)
 {
+	u64 max_slice = cfs_rq_max_slice(cfs_rq) + TICK_NSEC;
 	s64 lag, limit;
 
 	SCHED_WARN_ON(!se->on_rq);
 	lag = avg_vruntime(cfs_rq) - se->vruntime;
 
-	limit = calc_delta_fair(max_t(u64, 2 * se->slice, TICK_NSEC), se);
+	limit = calc_delta_fair(max_slice, se);
 	se->vlag = clamp(lag, -limit, limit);
 }
 
