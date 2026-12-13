@@ -1106,7 +1106,7 @@ int sched_credit_cap_us_update_handler(struct ctl_table *table,
 int entity_eligible(struct cfs_rq *cfs_rq, struct sched_entity *se)
 {
 	struct sched_entity *curr = cfs_rq->curr;
-	s64 key, avg = cfs_rq->avg_vruntime;
+	s64 avg = cfs_rq->avg_vruntime;
 	long load = cfs_rq->avg_load;
 
 	if (curr && curr->on_rq) {
@@ -1116,39 +1116,7 @@ int entity_eligible(struct cfs_rq *cfs_rq, struct sched_entity *se)
 		load += weight;
 	}
 
-	key = entity_key(cfs_rq, se);
-
-	/*
-	 * The worst case term for @key includes 'NSEC_TICK * NICE_0_LOAD'
-	 * and @load obviously includes NICE_0_LOAD. NSEC_TICK is around 24
-	 * bits, while NICE_0_LOAD is 20 on 64bit and 10 otherwise.
-	 *
-	 * This gives that on 64bit the product will be at least 64bit which
-	 * overflows s64, while on 32bit it will only be 44bits and should fit
-	 * comfortably.
-	 */
-#ifdef CONFIG_64BIT
-#ifdef CONFIG_ARCH_SUPPORTS_INT128
-	/* This often results in simpler code than __builtin_mul_overflow(). */
-	return avg >= (__int128)key * load;
-#else
-	{
-		s64 rhs;
-
-		/*
-		 * On overflow, the sign of key tells us the correct answer: a large
-		 * positive key means vruntime >> V, so not eligible; a large negative
-		 * key means vruntime << V, so eligible.
-		 */
-		if (check_mul_overflow(key, load, &rhs))
-			return key <= 0;
-
-		return avg >= rhs;
-	}
-#endif
-#else /* 32bit */
-	return avg >= key * load;
-#endif
+	return avg >= entity_key(cfs_rq, se) * load;
 }
 
 #ifdef CONFIG_SCHED_BORE
