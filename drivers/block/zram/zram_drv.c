@@ -3121,6 +3121,14 @@ static int zram_add(void)
 	zram->disk->private_data = zram;
 	snprintf(zram->disk->disk_name, 16, "zram%d", device_id);
 
+	/*
+	 * Initialize the default algorithm before device_add_disk(): userspace
+	 * can read the algorithm sysfs attributes as soon as the disk is
+	 * visible and comp_algs[ZRAM_PRIMARY_COMP] must not be NULL.
+	 * (Upstream f364cdeb3893 / 6.12.y 843d366ff197.)
+	 */
+	comp_algorithm_set(zram, ZRAM_PRIMARY_COMP, default_compressor);
+
 	/* Actual capacity set using syfs (/sys/block/zram<id>/disksize */
 	set_capacity(zram->disk, 0);
 	/* zram devices sort of resembles non-rotational disks */
