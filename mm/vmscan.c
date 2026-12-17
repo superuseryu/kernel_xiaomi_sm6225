@@ -5497,8 +5497,6 @@ static ssize_t store_enabled(struct kobject *kobj, struct kobj_attribute *attr,
 			lru_gen_change_state(enabled);
 		else if (enabled)
 			static_branch_enable(&lru_gen_caps[i]);
-		else if (i == LRU_GEN_MM_WALK && arch_has_hw_pte_young())
-			; /* Seiran: preserve MM_WALK on HW AF archs, ignore userspace clear */
 		else
 			static_branch_disable(&lru_gen_caps[i]);
 	}
@@ -5975,10 +5973,6 @@ static int __init init_lru_gen(void)
 
 	debugfs_create_file("lru_gen", 0644, NULL, NULL, &lru_gen_rw_fops);
 	debugfs_create_file("lru_gen_full", 0444, NULL, NULL, &lru_gen_ro_fops);
-
-	/* Seiran: auto-enable MM walk cap at boot on archs with HW PTE young */
-	if (arch_has_hw_pte_young())
-		static_branch_enable(&lru_gen_caps[LRU_GEN_MM_WALK]);
 
 	return 0;
 };
