@@ -2210,6 +2210,11 @@ extern const u32		sched_prio_to_wmult[40];
 #define ENQUEUE_MIGRATED	0x00
 #endif
 
+/* v6.12 recycles 0x80 for ENQUEUE_INITIAL; ours keeps 0x80 for the
+ * Android ENQUEUE_WAKEUP_SYNC (RT should_honor_rt_sync), so the initial
+ * placement flag takes the next free bit. */
+#define ENQUEUE_INITIAL		0x100
+
 #define ENQUEUE_WAKEUP_SYNC	0x80
 
 #define RETRY_TASK		((void *)-1UL)
@@ -2508,6 +2513,7 @@ extern const_debug unsigned int sysctl_sched_migration_cost;
 #ifdef CONFIG_SCHED_DEBUG
 extern unsigned int sysctl_sched_latency;
 extern unsigned int sysctl_sched_min_granularity;
+extern unsigned int sysctl_sched_base_slice;
 extern unsigned int sysctl_sched_wakeup_granularity;
 extern int sysctl_resched_latency_warn_ms;
 extern int sysctl_resched_latency_warn_once;

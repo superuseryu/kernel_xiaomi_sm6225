@@ -1,19 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
- * Legacy CFS sleeper credit — superseded by EEVDF's PLACE_LAG which
- * preserves the full fairness lag across sleep, not just 50%.
- * Kept false; no code reads it when EEVDF is active.
- */
-SCHED_FEAT(GENTLE_FAIR_SLEEPERS, false)
-
-/*
- * Legacy CFS initial placement debit — superseded by EEVDF's
- * PLACE_DEADLINE_INITIAL which gives new tasks half a virtual slice.
- * Kept false; no code reads it when EEVDF is active.
- */
-SCHED_FEAT(START_DEBIT, false)
-
-/*
  * EEVDF: Preserve lag across sleeps — entity wakes with the same
  * fairness debt/credit it had when it went to sleep.
  */
@@ -24,6 +10,12 @@ SCHED_FEAT(PLACE_LAG, true)
  * deadline, so they do not immediately preempt long-running tasks.
  */
 SCHED_FEAT(PLACE_DEADLINE_INITIAL, true)
+
+/*
+ * EEVDF: Preserve relative virtual deadline on 'migration' — the deadline
+ * is kept relative to vruntime while off-rq and re-based on wake.
+ */
+SCHED_FEAT(PLACE_REL_DEADLINE, true)
 
 /*
  * EEVDF: Let the current task keep running at tick time if it hasn't

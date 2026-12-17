@@ -1870,13 +1870,6 @@ static struct ctl_table kern_table[] = {
 		.extra2		= &maxval_1_million,
 	},
 #endif /* CONFIG_SCHED_BORE */
-	{
-		.procname	= "sched_child_runs_first",
-		.data		= &sysctl_sched_child_runs_first,
-		.maxlen		= sizeof(unsigned int),
-		.mode		= 0644,
-		.proc_handler	= proc_dointvec,
-	},
 #ifdef CONFIG_SCHEDSTATS
 	{
 		.procname	= "sched_schedstats",

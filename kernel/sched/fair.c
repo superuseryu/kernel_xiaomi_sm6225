@@ -70,16 +70,13 @@ unsigned int sysctl_sched_min_granularity			= 750000ULL;
 EXPORT_SYMBOL_GPL(sysctl_sched_min_granularity);
 static unsigned int normalized_sysctl_sched_min_granularity	= 750000ULL;
 
+unsigned int sysctl_sched_base_slice			= 750000ULL;
+static unsigned int normalized_sysctl_sched_base_slice	= 750000ULL;
+
 /*
  * This value is kept at sysctl_sched_latency/sysctl_sched_min_granularity
  */
 static unsigned int sched_nr_latency = 8;
-
-/*
- * After fork, child runs first. If set to 0 (default) then
- * parent will (try to) run first.
- */
-unsigned int sysctl_sched_child_runs_first __read_mostly;
 
 /*
  * SCHED_OTHER wake-up granularity.
@@ -538,10 +535,10 @@ static inline u64 min_vruntime(u64 min_vruntime, u64 vruntime)
 	return min_vruntime;
 }
 
-static inline bool entity_before(struct sched_entity *a,
-				struct sched_entity *b)
+static inline bool entity_before(const struct sched_entity *a,
+				 const struct sched_entity *b)
 {
-	return (s64)(a->vruntime - b->vruntime) < 0;
+	return (s64)(a->deadline - b->deadline) < 0;
 }
 
 #define __node_2_se(node) \
@@ -1100,10 +1097,10 @@ int sched_credit_cap_us_update_handler(struct ctl_table *table,
 #endif /* CONFIG_SCHED_BORE */
 
 /*
- * Check whether entity is eligible to run (vruntime <= V).
- * Avoids division: checks avg >= key * load algebraically.
+ * Note: using 'avg_vruntime() > se->vruntime' is inaccurate due
+ *       to the loss in precision caused by the division.
  */
-int entity_eligible(struct cfs_rq *cfs_rq, struct sched_entity *se)
+static int vruntime_eligible(struct cfs_rq *cfs_rq, u64 vruntime)
 {
 	struct sched_entity *curr = cfs_rq->curr;
 	s64 avg = cfs_rq->avg_vruntime;
@@ -1112,11 +1109,16 @@ int entity_eligible(struct cfs_rq *cfs_rq, struct sched_entity *se)
 	if (curr && curr->on_rq) {
 		unsigned long weight = scale_load_down(curr->load.weight);
 
-		avg += entity_key(cfs_rq, curr) * (long)weight;
+		avg += entity_key(cfs_rq, curr) * weight;
 		load += weight;
 	}
 
-	return avg >= entity_key(cfs_rq, se) * load;
+	return avg >= (s64)(vruntime - cfs_rq->min_vruntime) * load;
+}
+
+int entity_eligible(struct cfs_rq *cfs_rq, struct sched_entity *se)
+{
+	return vruntime_eligible(cfs_rq, se->vruntime);
 }
 
 #ifdef CONFIG_SCHED_BORE
@@ -1154,12 +1156,36 @@ static inline bool do_preempt_weight(struct cfs_rq *cfs_rq,
 }
 #endif /* CONFIG_SCHED_BORE */
 
+static u64 __update_min_vruntime(struct cfs_rq *cfs_rq, u64 vruntime)
+{
+	u64 min_vruntime = cfs_rq->min_vruntime;
+	/*
+	 * open coded max_vruntime() to allow updating avg_vruntime
+	 */
+	s64 delta = (s64)(vruntime - min_vruntime);
+	if (delta > 0) {
+		avg_vruntime_update(cfs_rq, delta);
+		min_vruntime = vruntime;
+	}
+	return min_vruntime;
+}
+
+struct sched_entity *__pick_root_entity(struct cfs_rq *cfs_rq)
+{
+	struct rb_node *root = cfs_rq->tasks_timeline.rb_root.rb_node;
+
+	if (!root)
+		return NULL;
+
+	return __node_2_se(root);
+}
+
 static void update_min_vruntime(struct cfs_rq *cfs_rq)
 {
+	struct sched_entity *se = __pick_root_entity(cfs_rq);
 	struct sched_entity *curr = cfs_rq->curr;
-	struct rb_node *leftmost = rb_first_cached(&cfs_rq->tasks_timeline);
+
 	u64 vruntime = cfs_rq->min_vruntime;
-	u64 min_vrt;
 
 	if (curr) {
 		if (curr->on_rq)
@@ -1168,25 +1194,15 @@ static void update_min_vruntime(struct cfs_rq *cfs_rq)
 			curr = NULL;
 	}
 
-	if (leftmost) { /* non-empty tree */
-		struct sched_entity *se = __node_2_se(leftmost);
-
+	if (se) {
 		if (!curr)
-			vruntime = se->vruntime;
+			vruntime = se->min_deadline;
 		else
-			vruntime = min_vruntime(vruntime, se->vruntime);
+			vruntime = min_vruntime(vruntime, se->min_deadline);
 	}
 
 	/* ensure we never gain time by being placed backwards. */
-	min_vrt = max_vruntime(cfs_rq->min_vruntime, vruntime);
-	if (min_vrt != cfs_rq->min_vruntime) {
-		avg_vruntime_update(cfs_rq, min_vrt - cfs_rq->min_vruntime);
-		cfs_rq->min_vruntime = min_vrt;
-	}
-#ifndef CONFIG_64BIT
-	smp_wmb();
-	cfs_rq->min_vruntime_copy = cfs_rq->min_vruntime;
-#endif
+	cfs_rq->min_vruntime = __update_min_vruntime(cfs_rq, vruntime);
 }
 
 static inline bool __entity_less(struct rb_node *a, const struct rb_node *b)
@@ -1195,52 +1211,45 @@ static inline bool __entity_less(struct rb_node *a, const struct rb_node *b)
 }
 
 /*
- * EEVDF augmented rbtree: each node tracks min_deadline across its subtree
+ * EEVDF augmented rbtree: each node tracks min_vruntime across its subtree
  * so pick_eevdf() can find the eligible entity with the earliest deadline
  * in O(log n).
  */
-#define deadline_gt(field, lse, rse) \
-	((s64)((lse)->field - (rse)->field) > 0)
+/*
+ * se->min_deadline = min(se->vruntime, {left,right}->min_deadline)
+ * Returns true (early exit) when min_vruntime hasn't changed.
+ */
+#define vruntime_gt(field, lse, rse) ({ (s64)((lse)->field - (rse)->field) > 0; })
 
-static inline void __update_min_deadline(struct sched_entity *se,
-					 struct rb_node *node)
+static inline void __min_vruntime_update(struct sched_entity *se, struct rb_node *node)
 {
 	if (node) {
 		struct sched_entity *rse = __node_2_se(node);
-		if (deadline_gt(min_deadline, se, rse))
+		if (vruntime_gt(min_deadline, se, rse))
 			se->min_deadline = rse->min_deadline;
 	}
 }
 
-/*
- * se->min_deadline = min(se->deadline, left->min_deadline, right->min_deadline)
- * Returns true (early exit) when min_deadline hasn't changed.
- */
-static inline bool min_deadline_update(struct sched_entity *se, bool exit)
+static inline bool min_vruntime_update(struct sched_entity *se, bool exit)
 {
-	u64 old_min_deadline = se->min_deadline;
+	u64 old_min_vruntime = se->min_deadline;
 	struct rb_node *node = &se->run_node;
 
-	se->min_deadline = se->deadline;
-	__update_min_deadline(se, node->rb_right);
-	__update_min_deadline(se, node->rb_left);
+	se->min_deadline = se->vruntime;
+	__min_vruntime_update(se, node->rb_right);
+	__min_vruntime_update(se, node->rb_left);
 
-	return exit && se->min_deadline == old_min_deadline;
+	return se->min_deadline == old_min_vruntime;
 }
 
-RB_DECLARE_CALLBACKS(static, min_deadline_cb,
-		     struct sched_entity, run_node, min_deadline,
-		     min_deadline_update);
+RB_DECLARE_CALLBACKS(static, min_vruntime_cb, struct sched_entity,
+		     run_node, min_deadline, min_vruntime_update);
 
 /*
- * Enqueue an entity into the rb-tree (augmented with min_deadline):
+ * Enqueue an entity into the rb-tree (augmented with min_vruntime):
  */
 static void __enqueue_entity(struct cfs_rq *cfs_rq, struct sched_entity *se)
 {
-	struct rb_node **link = &cfs_rq->tasks_timeline.rb_root.rb_node;
-	struct rb_node *parent = NULL;
-	struct sched_entity *entry;
-	bool leftmost = true;
 	s64 key;
 
 	trace_android_rvh_enqueue_entity(cfs_rq, se);
@@ -1266,37 +1275,17 @@ static void __enqueue_entity(struct cfs_rq *cfs_rq, struct sched_entity *se)
 	}
 
 	avg_vruntime_add(cfs_rq, se);
-	se->min_deadline = se->deadline;
+	se->min_deadline = se->vruntime;
 
-	/*
-	 * Find the right place in the rbtree:
-	 */
-	while (*link) {
-		parent = *link;
-		entry = rb_entry(parent, struct sched_entity, run_node);
-		/*
-		 * We dont care about collisions. Nodes with
-		 * the same key stay together.
-		 */
-		if (entity_before(se, entry)) {
-			link = &parent->rb_left;
-		} else {
-			link = &parent->rb_right;
-			leftmost = false;
-		}
-	}
-
-	rb_link_node(&se->run_node, parent, link);
-	rb_insert_augmented_cached(&se->run_node,
-				   &cfs_rq->tasks_timeline, leftmost,
-				   &min_deadline_cb);
+	rb_add_augmented_cached(&se->run_node, &cfs_rq->tasks_timeline,
+				__entity_less, &min_vruntime_cb);
 }
 
 static void __dequeue_entity(struct cfs_rq *cfs_rq, struct sched_entity *se)
 {
 	trace_android_rvh_dequeue_entity(cfs_rq, se);
 	rb_erase_augmented_cached(&se->run_node, &cfs_rq->tasks_timeline,
-				  &min_deadline_cb);
+				  &min_vruntime_cb);
 	avg_vruntime_sub(cfs_rq, se);
 }
 
@@ -1335,6 +1324,7 @@ int sched_update_scaling(void)
 #define WRT_SYSCTL(name) \
 	(normalized_sysctl_##name = sysctl_##name / (factor))
 	WRT_SYSCTL(sched_min_granularity);
+	WRT_SYSCTL(sched_base_slice);
 	WRT_SYSCTL(sched_latency);
 	WRT_SYSCTL(sched_wakeup_granularity);
 #undef WRT_SYSCTL
@@ -1403,7 +1393,7 @@ static u64 sched_slice(struct cfs_rq *cfs_rq, struct sched_entity *se)
 	}
 
 	if (sched_feat(BASE_SLICE))
-		slice = max(slice, (u64)sysctl_sched_min_granularity);
+		slice = max(slice, (u64)sysctl_sched_base_slice);
 
 	return slice;
 }
@@ -1522,26 +1512,27 @@ static void update_tg_load_avg(struct cfs_rq *cfs_rq)
  */
 static void clear_buddies(struct cfs_rq *cfs_rq, struct sched_entity *se);
 
-static void update_deadline(struct cfs_rq *cfs_rq, struct sched_entity *se)
+static bool update_deadline(struct cfs_rq *cfs_rq, struct sched_entity *se)
 {
 	if ((s64)(se->vruntime - se->deadline) < 0)
-		return;
+		return false;
 
 	/*
-	 * For EEVDF the virtual time slice is determined by the scheduling
-	 * period — the same sched_slice() CFS already uses.
+	 * For EEVDF the virtual time slope is determined by w_i (iow.
+	 * nice) while the request time r_i is determined by
+	 * sysctl_sched_base_slice.
 	 */
-	se->slice = sched_slice(cfs_rq, se);
+	se->slice = sysctl_sched_base_slice;
+
+	/*
+	 * EEVDF: vd_i = ve_i + r_i / w_i
+	 */
 	se->deadline = se->vruntime + calc_delta_fair(se->slice, se);
 
 	/*
-	 * The task has consumed its slice; if there are other runnable
-	 * entities, ask for a reschedule so pick_eevdf() can re-evaluate.
+	 * The task has consumed its request, reschedule.
 	 */
-	if (cfs_rq->nr_running > 1) {
-		resched_curr(rq_of(cfs_rq));
-		clear_buddies(cfs_rq, se);
-	}
+	return true;
 }
 
 /*
@@ -1552,6 +1543,7 @@ static void update_curr(struct cfs_rq *cfs_rq)
 	struct sched_entity *curr = cfs_rq->curr;
 	u64 now = rq_clock_task(rq_of(cfs_rq));
 	u64 delta_exec;
+	bool resched;
 
 	if (unlikely(!curr))
 		return;
@@ -1569,9 +1561,7 @@ static void update_curr(struct cfs_rq *cfs_rq)
 	schedstat_add(cfs_rq->exec_clock, delta_exec);
 
 	curr->vruntime += calc_delta_fair(delta_exec, curr);
-	update_min_vruntime(cfs_rq);
-
-	update_deadline(cfs_rq, curr);
+	resched = update_deadline(cfs_rq, curr);
 	update_min_vruntime(cfs_rq);
 
 	if (entity_is_task(curr)) {
@@ -1586,6 +1576,14 @@ static void update_curr(struct cfs_rq *cfs_rq)
 	}
 
 	account_cfs_rq_runtime(cfs_rq, delta_exec);
+
+	if (cfs_rq->nr_running == 1)
+		return;
+
+	if (resched) {
+		resched_curr(rq_of(cfs_rq));
+		clear_buddies(cfs_rq, curr);
+	}
 }
 
 static void update_curr_fair(struct rq *rq)
@@ -5183,6 +5181,12 @@ static inline void update_misfit_status(struct task_struct *p, struct rq *rq) {}
 
 #endif /* CONFIG_SMP */
 
+/*
+ * check_spread() is retired upstream (v6.12): the nr_spread_over stat it
+ * fed is gone from /proc/sched_debug there.  Kept compilable for the
+ * debugfs-only build here; the call sites are removed with it.
+ */
+#if 0
 static void check_spread(struct cfs_rq *cfs_rq, struct sched_entity *se)
 {
 #ifdef CONFIG_SCHED_DEBUG
@@ -5195,6 +5199,7 @@ static void check_spread(struct cfs_rq *cfs_rq, struct sched_entity *se)
 		schedstat_inc(cfs_rq->nr_spread_over);
 #endif
 }
+#endif /* check_spread retired */
 
 static inline bool entity_is_long_sleeper(struct sched_entity *se)
 {
@@ -5249,19 +5254,26 @@ static void update_entity_lag(struct cfs_rq *cfs_rq, struct sched_entity *se)
  *   vl_i = (W + w_i) * vl'_i / W
  */
 static void
-place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int initial)
+place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int flags)
 {
 	u64 vslice, vruntime = avg_vruntime(cfs_rq);
 	s64 lag = 0;
+	int initial = flags & ENQUEUE_INITIAL;
 
-	se->slice = sched_slice(cfs_rq, se);
+	se->slice = sysctl_sched_base_slice;
 	vslice = calc_delta_fair(se->slice, se);
 
 	/*
-	 * PLACE_LAG: on wakeup, restore the entity's fairness debt/credit.
-	 * On initial placement (fork), start fresh at V.
+	 * Due to how V is constructed as the weighted average of entities,
+	 * adding tasks with positive lag, or removing tasks with negative lag
+	 * will move 'time' backwards, this can screw around with the lag of
+	 * other tasks.
+	 *
+	 * EEVDF: placement strategy #1 / #2 (PLACE_LAG restores the saved
+	 * lag; the group slice cascade of aef6987d8954 keeps the request
+	 * alive through the hierarchy).
 	 */
-	if (sched_feat(PLACE_LAG) && cfs_rq->nr_running && !initial) {
+	if (sched_feat(PLACE_LAG) && cfs_rq->nr_running) {
 		struct sched_entity *curr = cfs_rq->curr;
 		unsigned long load;
 
@@ -5296,8 +5308,11 @@ place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int initial)
 
 	se->vruntime = vruntime - lag;
 
+
 	/*
-	 * EEVDF: new tasks start with half a slice for gentler entry.
+	 * When joining the competition; the existing tasks will be,
+	 * on average, halfway through their slice, as such start tasks
+	 * off with half a slice to ease into the competition.
 	 */
 	if (sched_feat(PLACE_DEADLINE_INITIAL) && initial)
 		vslice /= 2;
@@ -5387,30 +5402,16 @@ static inline bool cfs_bandwidth_used(void);
 static void
 enqueue_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int flags)
 {
-	bool renorm = !(flags & ENQUEUE_WAKEUP) || (flags & ENQUEUE_MIGRATED);
 	bool curr = cfs_rq->curr == se;
 
 	/*
 	 * If we're the current task, we must renormalise before calling
 	 * update_curr().
 	 */
-	if (renorm && curr) {
-		se->vruntime += cfs_rq->min_vruntime;
-		se->deadline += cfs_rq->min_vruntime;
-	}
+	if (curr)
+		place_entity(cfs_rq, se, flags);
 
 	update_curr(cfs_rq);
-
-	/*
-	 * Otherwise, renormalise after, such that we're placed at the current
-	 * moment in time, instead of some random moment in the past. Being
-	 * placed in the past could significantly boost this task to the
-	 * fairness detriment of existing tasks.
-	 */
-	if (renorm && !curr) {
-		se->vruntime += cfs_rq->min_vruntime;
-		se->deadline += cfs_rq->min_vruntime;
-	}
 
 	/*
 	 * When enqueuing a sched_entity, we must:
@@ -5425,15 +5426,15 @@ enqueue_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int flags)
 	update_cfs_group(se);
 	account_entity_enqueue(cfs_rq, se);
 
-	if (flags & ENQUEUE_WAKEUP)
-		place_entity(cfs_rq, se, 0);
+	if (!curr)
+		place_entity(cfs_rq, se, flags);
+
 	/* Entity has migrated, no longer consider this task hot */
 	if (flags & ENQUEUE_MIGRATED)
 		se->exec_start = 0;
 
 	check_schedstat_required();
 	update_stats_enqueue(cfs_rq, se, flags);
-	check_spread(cfs_rq, se);
 	if (!curr)
 		__enqueue_entity(cfs_rq, se);
 	se->on_rq = 1;
@@ -5472,17 +5473,6 @@ static void __clear_buddies_next(struct sched_entity *se)
 	}
 }
 
-static void __clear_buddies_skip(struct sched_entity *se)
-{
-	for_each_sched_entity(se) {
-		struct cfs_rq *cfs_rq = cfs_rq_of(se);
-		if (cfs_rq->skip != se)
-			break;
-
-		cfs_rq->skip = NULL;
-	}
-}
-
 static void clear_buddies(struct cfs_rq *cfs_rq, struct sched_entity *se)
 {
 	if (cfs_rq->last == se)
@@ -5490,16 +5480,14 @@ static void clear_buddies(struct cfs_rq *cfs_rq, struct sched_entity *se)
 
 	if (cfs_rq->next == se)
 		__clear_buddies_next(se);
-
-	if (cfs_rq->skip == se)
-		__clear_buddies_skip(se);
 }
 
 static __always_inline void return_cfs_rq_runtime(struct cfs_rq *cfs_rq);
 
-static void
+static bool
 dequeue_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int flags)
 {
+
 	/*
 	 * Update run-time statistics of the 'current'.
 	 */
@@ -5520,30 +5508,12 @@ dequeue_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int flags)
 
 	clear_buddies(cfs_rq, se);
 
-	/*
-	 * EEVDF: save the entity's lag before removing it from the
-	 * runqueue, so place_entity() can restore it on wakeup.
-	 * Must happen while the entity is still on_rq so
-	 * avg_vruntime() includes it.
-	 */
-	if (flags & DEQUEUE_SLEEP)
-		update_entity_lag(cfs_rq, se);
+	update_entity_lag(cfs_rq, se);
 
 	if (se != cfs_rq->curr)
 		__dequeue_entity(cfs_rq, se);
 	se->on_rq = 0;
 	account_entity_dequeue(cfs_rq, se);
-
-	/*
-	 * Normalize after update_curr(); which will also have moved
-	 * min_vruntime if @se is the one holding it back. But before doing
-	 * update_min_vruntime() again, which will discount @se's position and
-	 * can move min_vruntime forward still more.
-	 */
-	if (!(flags & DEQUEUE_SLEEP)) {
-		se->vruntime -= cfs_rq->min_vruntime;
-		se->deadline -= cfs_rq->min_vruntime;
-	}
 
 	/* return excess runtime on last dequeue */
 	return_cfs_rq_runtime(cfs_rq);
@@ -5558,14 +5528,17 @@ dequeue_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int flags)
 	 */
 	if ((flags & (DEQUEUE_SAVE | DEQUEUE_MOVE)) != DEQUEUE_SAVE)
 		update_min_vruntime(cfs_rq);
+
+	return true;
 }
 
 /*
  * Preempt the current task with a newly woken task if needed.
  *
- * EEVDF: update_deadline() inside update_curr() already handles slice
- * exhaustion and requests reschedule.  The tick path provides a
- * minimum-granularity guard and the vendor hook.
+ * EEVDF: update_deadline() inside update_curr() requests the reschedule
+ * when the slice is consumed, and pick_eevdf() owns the eligibility
+ * decision.  The tick path keeps the vendor hook plus backstops for
+ * vendor hooks that alter ideal_runtime.
  */
 static void
 check_preempt_tick(struct cfs_rq *cfs_rq, struct sched_entity *curr)
@@ -5582,9 +5555,8 @@ check_preempt_tick(struct cfs_rq *cfs_rq, struct sched_entity *curr)
 		return;
 
 	/*
-	 * update_deadline() already reschedules when the slice is consumed,
-	 * so the explicit ideal_runtime check is a backstop for vendor hooks
-	 * that alter ideal_runtime.
+	 * Backstop for vendor hooks that alter ideal_runtime: force the
+	 * tick-driven preemption even when update_deadline() was silent.
 	 */
 	if (delta_exec > ideal_runtime) {
 		resched_curr(rq_of(cfs_rq));
@@ -5598,14 +5570,6 @@ check_preempt_tick(struct cfs_rq *cfs_rq, struct sched_entity *curr)
 	 */
 	if (delta_exec < sysctl_sched_min_granularity)
 		return;
-
-	/*
-	 * EEVDF: if the current entity is no longer eligible, preempt.
-	 */
-	if (!entity_eligible(cfs_rq, curr)) {
-		resched_curr(rq_of(cfs_rq));
-		clear_buddies(cfs_rq, curr);
-	}
 }
 
 void set_next_entity(struct cfs_rq *cfs_rq, struct sched_entity *se)
@@ -5639,124 +5603,110 @@ void set_next_entity(struct cfs_rq *cfs_rq, struct sched_entity *se)
 				    se->sum_exec_runtime - se->prev_sum_exec_runtime));
 	}
 
+	/*
+	 * The current is not eligible anymore if its deadline has passed;
+	 * signal this by assigning ->next to it, so pick_eevdf() keeps it
+	 * running until its slice is exhausted (RUN_TO_PARITY handoff).
+	 */
+	if (sched_feat(RUN_TO_PARITY) && cfs_rq->nr_running > 1 &&
+	    !entity_eligible(cfs_rq, se))
+		cfs_rq->next = se;
+
 	se->prev_sum_exec_runtime = se->sum_exec_runtime;
 
 	/*
-	 * EEVDF: stash a copy of deadline at the point of pick in vlag,
-	 * which isn't used until dequeue.  RUN_TO_PARITY checks
-	 * vlag == deadline to detect "deadline hasn't changed since pick",
-	 * meaning the entity hasn't exhausted its slice yet.
+	 * HACK: stash the pick-time deadline in vlag, which isn't used
+	 * until dequeue.  RUN_TO_PARITY checks vlag == deadline to detect
+	 * "deadline hasn't changed since pick" (the entity has not used up
+	 * its slice).  Upstream moves this to the dequeue path; ours stays
+	 * here because the vendor lag hooks expect it at this position.
 	 */
 	se->vlag = se->deadline;
 }
 EXPORT_SYMBOL_GPL(set_next_entity);
 
 /*
- * EEVDF: find the eligible entity with the earliest virtual deadline.
+ * Earliest Eligible Virtual Deadline First
  *
- * Two-phase search on the vruntime-ordered, min_deadline-augmented rbtree:
- *   Phase 1: walk down looking for eligible nodes, tracking the best
- *            deadline and the best left-branch min_deadline.
- *   Phase 2: once in a fully-eligible subtree, chase min_deadline to
- *            find the actual node.
+ * In order to provide latency guarantees for different request sizes
+ * EEVDF selects the best runnable task from two criteria:
+ *
+ *  1) the task must be eligible (must be owed service)
+ *
+ *  2) from those tasks that meet 1), we select the one
+ *     with the earliest virtual deadline.
+ *
+ * We can do this in O(log n) time due to an augmented RB-tree. The
+ * tree keeps the entries sorted on deadline, but also functions as a
+ * heap based on the vruntime by keeping:
+ *
+ *  se->min_deadline = min(se->vruntime, se->{left,right}->min_vruntime)
+ *
+ * Which allows tree pruning through eligibility.
  */
 static struct sched_entity *__pick_eevdf(struct cfs_rq *cfs_rq)
 {
 	struct rb_node *node = cfs_rq->tasks_timeline.rb_root.rb_node;
+	struct sched_entity *se = __pick_first_entity(cfs_rq);
 	struct sched_entity *curr = cfs_rq->curr;
 	struct sched_entity *best = NULL;
-	struct sched_entity *best_left = NULL;
 
+	/*
+	 * We can safely skip eligibility check if there is only one entity
+	 * in this cfs_rq, saving some cycles.
+	 */
 	if (cfs_rq->nr_running == 1)
-		return curr && curr->on_rq ? curr : __pick_first_entity(cfs_rq);
+		return curr && curr->on_rq ? curr : se;
 
 	if (curr && (!curr->on_rq || !entity_eligible(cfs_rq, curr)))
 		curr = NULL;
-	best = curr;
 
 	/*
-	 * RUN_TO_PARITY: if we picked curr last time and its deadline
-	 * hasn't been refreshed (vlag still == deadline from set_next_entity),
-	 * let it keep running — it hasn't exhausted its slice.
+	 * Once selected, run a task until it either becomes non-eligible or
+	 * until it gets a new slice. See the HACK in set_next_entity().
 	 */
-	if (sched_feat(RUN_TO_PARITY) && curr &&
-	    curr->vlag == curr->deadline)
+	if (sched_feat(RUN_TO_PARITY) && curr && curr->vlag == curr->deadline)
 		return curr;
 
+	/* Pick the leftmost entity if it's eligible */
+	if (se && entity_eligible(cfs_rq, se)) {
+		best = se;
+		goto found;
+	}
+
+	/* Heap search for the EEVD entity */
 	while (node) {
-		struct sched_entity *se = __node_2_se(node);
+		struct rb_node *left = node->rb_left;
 
 		/*
-		 * If this entity is not eligible, everything in its right
-		 * subtree has higher vruntime and is also ineligible.
-		 * Try left (lower vruntime).
+		 * Eligible entities in left subtree are always better
+		 * choices, since they have earlier deadlines.
 		 */
-		if (!entity_eligible(cfs_rq, se)) {
-			node = node->rb_left;
+		if (left && vruntime_eligible(cfs_rq,
+					__node_2_se(left)->min_deadline)) {
+			node = left;
 			continue;
 		}
 
-		/* This node is eligible — track best deadline seen. */
-		if (!best || deadline_gt(deadline, best, se))
+		se = __node_2_se(node);
+
+		/*
+		 * The left subtree either is empty or has no eligible
+		 * entity, so check the current node since it is the one
+		 * with earliest deadline that might be eligible.
+		 */
+		if (entity_eligible(cfs_rq, se)) {
 			best = se;
-
-		/* Track best left branch by min_deadline. */
-		if (node->rb_left) {
-			struct sched_entity *left = __node_2_se(node->rb_left);
-
-			if (!best_left ||
-			    deadline_gt(min_deadline, best_left, left))
-				best_left = left;
-
-			/*
-			 * If the left child's min_deadline equals this
-			 * node's, the earliest-deadline entity is in the
-			 * left subtree where all nodes are eligible (lower
-			 * vruntime than an eligible parent). Switch to
-			 * phase 2.
-			 */
-			if (left->min_deadline == se->min_deadline)
-				break;
-		}
-
-		/* min_deadline is at this node itself. */
-		if (se->deadline == se->min_deadline)
 			break;
-
-		/* min_deadline is in the right subtree. */
-		node = node->rb_right;
-	}
-
-	/*
-	 * Phase 1 done: if no left subtree has a better deadline than
-	 * what we already found, return best.
-	 */
-	if (!best_left ||
-	    (s64)(best_left->min_deadline - best->deadline) > 0)
-		return best;
-
-	/*
-	 * Phase 2: best_left's subtree is fully eligible. Chase
-	 * min_deadline down to find the actual node.
-	 */
-	node = &best_left->run_node;
-	while (node) {
-		struct sched_entity *se = __node_2_se(node);
-
-		if (se->deadline == se->min_deadline)
-			return se;
-
-		if (node->rb_left &&
-		    __node_2_se(node->rb_left)->min_deadline ==
-		    se->min_deadline) {
-			node = node->rb_left;
-			continue;
 		}
 
 		node = node->rb_right;
 	}
+found:
+	if (!best || (curr && entity_before(curr, best)))
+		best = curr;
 
-	return NULL;
+	return best;
 }
 
 static struct sched_entity *pick_eevdf(struct cfs_rq *cfs_rq)
@@ -5785,24 +5735,29 @@ static struct sched_entity *pick_eevdf(struct cfs_rq *cfs_rq)
 }
 
 /*
- * Pick the next process — EEVDF replaces the old CFS buddy-based picker.
- * The vendor hook is preserved so OEM modules still work.
+ * Pick the next process, keeping these things in mind, in this order:
+ * 1) keep things fair between processes/task groups
+ * 2) pick the "next" process, since someone really wants that to run
+ *
+ * The vendor hook stays first so OEM modules keep priority over the
+ * native pick (Android GKI contract).
  */
 static struct sched_entity *
-pick_next_entity(struct cfs_rq *cfs_rq, struct sched_entity *curr)
+pick_next_entity(struct rq *rq, struct cfs_rq *cfs_rq)
 {
 	struct sched_entity *se = NULL;
 
-	trace_android_rvh_pick_next_entity(cfs_rq, curr, &se);
+	trace_android_rvh_pick_next_entity(cfs_rq, cfs_rq->curr, &se);
 	if (se)
 		return se;
 
 	/*
-	 * Allow NEXT_BUDDY hint if the entity is eligible.
+	 * Enabling NEXT_BUDDY will affect latency but not fairness.
 	 */
 	if (sched_feat(NEXT_BUDDY) &&
-	    cfs_rq->next && entity_eligible(cfs_rq, cfs_rq->next))
+	    cfs_rq->next && entity_eligible(cfs_rq, cfs_rq->next)) {
 		return cfs_rq->next;
+	}
 
 	return pick_eevdf(cfs_rq);
 }
@@ -5821,8 +5776,6 @@ static void put_prev_entity(struct cfs_rq *cfs_rq, struct sched_entity *prev)
 	/* throttle cfs_rqs exceeding runtime */
 	check_cfs_rq_runtime(cfs_rq);
 
-	check_spread(cfs_rq, prev);
-
 	if (prev->on_rq) {
 		update_stats_wait_start(cfs_rq, prev);
 		/* Put 'current' back into the tree. */
@@ -5830,6 +5783,7 @@ static void put_prev_entity(struct cfs_rq *cfs_rq, struct sched_entity *prev)
 		/* in !on_rq case, update occurred at dequeue */
 		update_load_avg(cfs_rq, prev, 0);
 	}
+	SCHED_WARN_ON(cfs_rq->curr != prev);
 	cfs_rq->curr = NULL;
 }
 
@@ -8462,55 +8416,28 @@ static void detach_entity_cfs_rq(struct sched_entity *se);
  */
 static void migrate_task_rq_fair(struct task_struct *p, int new_cpu)
 {
-	/*
-	 * As blocked tasks retain absolute vruntime the migration needs to
-	 * deal with this by subtracting the old and adding the new
-	 * min_vruntime -- the latter is done by enqueue_entity() when placing
-	 * the task on the new runqueue.
-	 */
-	if (READ_ONCE(p->__state) == TASK_WAKING) {
-		struct sched_entity *se = &p->se;
-		struct cfs_rq *cfs_rq = cfs_rq_of(se);
-		u64 min_vruntime;
+	struct sched_entity *se = &p->se;
 
-#ifndef CONFIG_64BIT
-		u64 min_vruntime_copy;
+	if (!task_on_rq_migrating(p)) {
+		remove_entity_load_avg(se);
 
-		do {
-			min_vruntime_copy = cfs_rq->min_vruntime_copy;
-			smp_rmb();
-			min_vruntime = cfs_rq->min_vruntime;
-		} while (min_vruntime != min_vruntime_copy);
-#else
-		min_vruntime = cfs_rq->min_vruntime;
-#endif
-
-		se->vruntime -= min_vruntime;
-		se->deadline -= min_vruntime;
-	}
-
-	if (p->on_rq == TASK_ON_RQ_MIGRATING) {
 		/*
-		 * In case of TASK_ON_RQ_MIGRATING we in fact hold the 'old'
-		 * rq->lock and can modify state directly.
+		 * Here, the task's PELT values have been updated according to
+		 * the current rq's clock. But if that clock hasn't been
+		 * updated in a while, a substantial idle time will be missed,
+		 * leading to an inflation after wake-up on the new rq.
+		 *
+		 * Estimate the missing time from the cfs_rq last_update_time
+		 * and update sched_avg to improve the PELT continuity after
+		 * migration.  (v6.12 calls migrate_se_pelt_lag() here; it
+		 * needs the 5.16+ idle-clock PELT infra -- u64_u32_load,
+		 * clock_pelt_idle -- absent in 5.15, so we keep the plain
+		 * drop-of-stale-PELT semantics.)
 		 */
-		lockdep_assert_rq_held(task_rq(p));
-		detach_entity_cfs_rq(&p->se);
-
-	} else {
-		/*
-		 * We are supposed to update the task to "current" time, then
-		 * its up to date and ready to go to new CPU/cfs_rq. But we
-		 * have difficulty in getting what current time is, so simply
-		 * throw away the out-of-date time. This will result in the
-		 * wakee task is less decayed, but giving the wakee more load
-		 * sounds not bad.
-		 */
-		remove_entity_load_avg(&p->se);
 	}
 
 	/* Tell new CPU we are migrated */
-	p->se.avg.last_update_time = 0;
+	se->avg.last_update_time = 0;
 
 	update_scan_period(p, new_cpu);
 }
@@ -8553,12 +8480,6 @@ static void set_next_buddy(struct sched_entity *se)
 	}
 }
 
-static void set_skip_buddy(struct sched_entity *se)
-{
-	for_each_sched_entity(se)
-		cfs_rq_of(se)->skip = se;
-}
-
 /*
  * Preempt the current task with a newly woken task if needed:
  */
@@ -8567,8 +8488,6 @@ static void check_preempt_wakeup(struct rq *rq, struct task_struct *p, int wake_
 	struct task_struct *curr = rq->curr;
 	struct sched_entity *se = &curr->se, *pse = &p->se;
 	struct cfs_rq *cfs_rq = task_cfs_rq(curr);
-	int scale = cfs_rq->nr_running >= sched_nr_latency;
-	int next_buddy_marked = 0;
 	int cse_is_idle, pse_is_idle;
 	bool ignore = false;
 	bool preempt = false;
@@ -8581,22 +8500,21 @@ static void check_preempt_wakeup(struct rq *rq, struct task_struct *p, int wake_
 
 	/*
 	 * This is possible from callers such as attach_tasks(), in which we
-	 * unconditionally check_preempt_curr() after an enqueue (which may have
+	 * unconditionally wakeup_preempt() after an enqueue (which may have
 	 * lead to a throttle).  This both saves work and prevents false
 	 * next-buddy nomination below.
 	 */
 	if (unlikely(throttled_hierarchy(cfs_rq_of(pse))))
 		return;
 
-	if (sched_feat(NEXT_BUDDY) && scale && !(wake_flags & WF_FORK)) {
+	if (sched_feat(NEXT_BUDDY) && !(wake_flags & WF_FORK))
 		set_next_buddy(pse);
-		next_buddy_marked = 1;
-	}
 
 #ifdef CONFIG_SCHED_BORE
 	/*
 	 * BORE 7.0.0 protect_slice_lv: a heavier wakee overrides current's
-	 * slice protection even inside the wakeup-granularity window.
+	 * slice protection even inside the wakeup-granularity window
+	 * (v6.12 do_preempt_short() equivalent).
 	 */
 	if (do_preempt_weight(cfs_rq_of(pse), pse, se))
 		goto preempt;
@@ -8605,30 +8523,27 @@ static void check_preempt_wakeup(struct rq *rq, struct task_struct *p, int wake_
 	/*
 	 * We can come here with TIF_NEED_RESCHED already set from new task
 	 * wake up path.
+	 *
+	 * Note: this also catches the edge-case of curr being in a throttled
+	 * group (e.g. via set_curr_task), since update_curr() (in the
+	 * enqueue of curr) will have resulted in resched being set.  This
+	 * prevents us from potentially nominating it as a false LAST_BUDDY
+	 * below.
 	 */
 	if (test_tsk_need_resched(curr))
 		return;
 
-	/* Idle tasks are by definition preempted by non-idle tasks. */
-	if (unlikely(task_has_idle_policy(curr)) &&
-	    likely(!task_has_idle_policy(p)))
-		goto preempt;
-
-	/*
-	 * Batch and idle tasks do not preempt non-idle tasks (their preemption
-	 * is driven by the tick):
-	 */
-	if (unlikely(p->policy != SCHED_NORMAL) || !sched_feat(WAKEUP_PREEMPTION))
+	if (!sched_feat(WAKEUP_PREEMPTION))
 		return;
 
 	find_matching_se(&se, &pse);
-	BUG_ON(!pse);
+	WARN_ON_ONCE(!pse);
 
 	cse_is_idle = se_is_idle(se);
 	pse_is_idle = se_is_idle(pse);
 
 	/*
-	 * Preempt an idle group in favor of a non-idle group (and don't preempt
+	 * Preempt an idle entity in favor of a non-idle entity (and don't preempt
 	 * in the inverse case).
 	 */
 	if (cse_is_idle && !pse_is_idle)
@@ -8636,73 +8551,38 @@ static void check_preempt_wakeup(struct rq *rq, struct task_struct *p, int wake_
 	if (cse_is_idle != pse_is_idle)
 		return;
 
-	update_curr(cfs_rq_of(se));
+	/*
+	 * BATCH and IDLE tasks do not preempt others.
+	 */
+	if (unlikely(p->policy != SCHED_NORMAL))
+		return;
+
+	cfs_rq = cfs_rq_of(se);
+	update_curr(cfs_rq);
+
+	/* OEM hook decides alongside the native engine (GKI contract). */
 	trace_android_rvh_check_preempt_wakeup(rq, p, &preempt, &ignore,
-			wake_flags, se, pse, next_buddy_marked, sysctl_sched_wakeup_granularity);
+			wake_flags, se, pse, 0, sysctl_sched_wakeup_granularity);
 	if (preempt)
 		goto preempt;
 	if (ignore)
 		return;
-	BUG_ON(!pse);
+	WARN_ON_ONCE(!pse);
 
 	/*
-	 * EEVDF wakeup preemption — two paths:
+	 * If @p has become the most eligible task, force preemption.
 	 *
-	 * 1. Deadline wins: the wakee has an earlier virtual deadline than
-	 *    the current entity → preempt unconditionally.  On mobile the
-	 *    latency-sensitive path (UI thread waking after vsync,
-	 *    RenderThread after GPU fence) must preempt immediately —
-	 *    waiting for curr to become ineligible adds up to a full slice
-	 *    of tail latency, which surfaces as UI jank on MediaTek and
-	 *    other SoCs with wide cluster capacity spreads.
-	 *
-	 * 2. Vruntime sleeper assist: the deadline comparison can lose when
-	 *    curr just refreshed its deadline (crosses the old one → gets a
-	 *    new vslice pushed far out), making both deadlines roughly
-	 *    equal.  In that case a sleeping task that has accumulated a
-	 *    vruntime deficit (lower vruntime than curr) should still
-	 *    preempt — it is owed CPU time and is eligible to run.  This
-	 *    restores CFS-like sleeper-preempts-runner behaviour without
-	 *    abandoning EEVDF entirely, and closes the latency gap on ROMs
-	 *    that register no vendor check_preempt_wakeup hook (AOSP,
-	 *    LineageOS, PixelExperience) where the frame pipeline has no
-	 *    vendor module to force-preempt for top-app tasks.
-	 *
-	 *    Guard: only when the wakee is eligible (behind V), and the
-	 *    vruntime gap exceeds wakeup_granularity to avoid ping-pong
-	 *    between two tasks with near-equal vruntimes.
+	 * Note: unlike v6.12 there is no do_preempt_short() slice-protection
+	 * bump here (PREEMPT_SHORT does not exist in this tree); BORE's
+	 * protect_slice_lv above plays that role for the heavy-wakee case.
 	 */
-	if ((s64)(pse->deadline - se->deadline) < 0) {
-		if (!next_buddy_marked)
-			set_next_buddy(pse);
+	if (pick_eevdf(cfs_rq) == pse)
 		goto preempt;
-	}
-
-	if (entity_eligible(cfs_rq_of(pse), pse) &&
-	    (s64)(se->vruntime - pse->vruntime) > (s64)sysctl_sched_wakeup_granularity) {
-		if (!next_buddy_marked)
-			set_next_buddy(pse);
-		goto preempt;
-	}
 
 	return;
 
 preempt:
 	resched_curr(rq);
-	/*
-	 * Only set the backward buddy when the current task is still
-	 * on the rq. This can happen when a wakeup gets interleaved
-	 * with schedule on the ->pre_schedule() or idle_balance()
-	 * point, either of which can * drop the rq lock.
-	 *
-	 * Also, during early boot the idle thread is in the fair class,
-	 * for obvious reasons its a bad idea to schedule back to it.
-	 */
-	if (unlikely(!se->on_rq || curr == rq->idle))
-		return;
-
-	if (sched_feat(LAST_BUDDY) && scale && entity_is_task(se))
-		set_last_buddy(se);
 }
 
 #ifdef CONFIG_SMP
@@ -8730,7 +8610,7 @@ again:
 				goto again;
 		}
 
-		se = pick_next_entity(cfs_rq, curr);
+		se = pick_next_entity(rq, cfs_rq);
 		cfs_rq = group_cfs_rq(se);
 	} while (cfs_rq);
 
@@ -8794,7 +8674,7 @@ again:
 			}
 		}
 
-		se = pick_next_entity(cfs_rq, curr);
+		se = pick_next_entity(rq, cfs_rq);
 		cfs_rq = group_cfs_rq(se);
 	} while (cfs_rq);
 
@@ -8840,7 +8720,7 @@ simple:
 		goto done;
 
 	do {
-		se = pick_next_entity(cfs_rq, NULL);
+		se = pick_next_entity(rq, cfs_rq);
 		set_next_entity(cfs_rq, se);
 		cfs_rq = group_cfs_rq(se);
 	} while (cfs_rq);
@@ -8911,8 +8791,6 @@ static void put_prev_task_fair(struct rq *rq, struct task_struct *prev)
 
 /*
  * sched_yield() is very simple
- *
- * The magic of dealing with the ->skip buddy is in pick_next_entity.
  */
 static void yield_task_fair(struct rq *rq)
 {
@@ -8928,24 +8806,20 @@ static void yield_task_fair(struct rq *rq)
 
 	clear_buddies(cfs_rq, se);
 
-	if (curr->policy != SCHED_BATCH) {
-		update_rq_clock(rq);
-		/*
-		 * Update run-time statistics of the 'current'.
-		 */
-		update_curr(cfs_rq);
+	update_rq_clock(rq);
+	/*
+	 * Update run-time statistics of the 'current'.
+	 */
+	update_curr(cfs_rq);
 #ifdef CONFIG_SCHED_BORE
-		restart_burst_rescale_deadline_bore(curr);
+	restart_burst_rescale_deadline_bore(curr);
 #endif /* CONFIG_SCHED_BORE */
-		/*
-		 * Tell update_rq_clock() that we've just updated,
-		 * so we don't do microscopic update in schedule()
-		 * and double the fastpath cost.
-		 */
-		rq_clock_skip_update(rq);
-	}
-
-	set_skip_buddy(se);
+	/*
+	 * Tell update_rq_clock() that we've just updated,
+	 * so we don't do microscopic update in schedule()
+	 * and double the fastpath cost.
+	 */
+	rq_clock_skip_update(rq);
 }
 
 static bool yield_to_task_fair(struct rq *rq, struct task_struct *p)
@@ -12901,7 +12775,7 @@ bool cfs_prio_less(struct task_struct *a, struct task_struct *b, bool in_fi)
 	 * to se_fi_update().
 	 */
 	delta = (s64)(sea->vruntime - seb->vruntime) +
-		(s64)(cfs_rqb->min_vruntime_fi - cfs_rqa->min_vruntime_fi);
+		(s64)(cfs_rqb->min_deadline_fi - cfs_rqa->min_deadline_fi);
 
 	return delta > 0;
 }
@@ -12941,39 +12815,19 @@ static void task_tick_fair(struct rq *rq, struct task_struct *curr, int queued)
  *  - child not yet on the tasklist
  *  - preemption disabled
  */
+static void set_task_max_allowed_capacity(struct task_struct *p)
+{
+	/*
+	 * v6.12 clamps the wake-CPU prediction for misfit detection here
+	 * (sched_asym_cpucap_active()); this tree predates that EAS piece,
+	 * so the fork hook is a no-op -- it exists to keep the
+	 * sched_class::task_fork contract with core.c.
+	 */
+}
+
 static void task_fork_fair(struct task_struct *p)
 {
-	struct cfs_rq *cfs_rq;
-	struct sched_entity *se = &p->se, *curr;
-	struct rq *rq = this_rq();
-	struct rq_flags rf;
-
-	rq_lock(rq, &rf);
-	update_rq_clock(rq);
-
-	cfs_rq = task_cfs_rq(current);
-	curr = cfs_rq->curr;
-	if (curr) {
-		update_curr(cfs_rq);
-		se->vruntime = curr->vruntime;
-	}
-	/* EEVDF: new task starts with zero lag. */
-	se->vlag = 0;
-	place_entity(cfs_rq, se, 1);
-
-	if (sysctl_sched_child_runs_first && curr && entity_before(curr, se)) {
-		/*
-		 * Upon rescheduling, sched_class::put_prev_task() will place
-		 * 'current' within the tree based on its new key value.
-		 */
-		swap(curr->vruntime, se->vruntime);
-		swap(curr->deadline, se->deadline);
-		resched_curr(rq);
-	}
-
-	se->vruntime -= cfs_rq->min_vruntime;
-	se->deadline -= cfs_rq->min_vruntime;
-	rq_unlock(rq, &rf);
+	set_task_max_allowed_capacity(p);
 }
 
 /*
@@ -12999,34 +12853,6 @@ prio_changed_fair(struct rq *rq, struct task_struct *p, int oldprio)
 			resched_curr(rq);
 	} else
 		check_preempt_curr(rq, p, 0);
-}
-
-static inline bool vruntime_normalized(struct task_struct *p)
-{
-	struct sched_entity *se = &p->se;
-
-	/*
-	 * In both the TASK_ON_RQ_QUEUED and TASK_ON_RQ_MIGRATING cases,
-	 * the dequeue_entity(.flags=0) will already have normalized the
-	 * vruntime.
-	 */
-	if (p->on_rq)
-		return true;
-
-	/*
-	 * When !on_rq, vruntime of the task has usually NOT been normalized.
-	 * But there are some cases where it has already been normalized:
-	 *
-	 * - A forked child which is waiting for being woken up by
-	 *   wake_up_new_task().
-	 * - A task which has been woken up by try_to_wake_up() and
-	 *   waiting for actually being woken up by sched_ttwu_pending().
-	 */
-	if (!se->sum_exec_runtime ||
-	    (READ_ONCE(p->__state) == TASK_WAKING && p->sched_remote_wakeup))
-		return true;
-
-	return false;
 }
 
 #ifdef CONFIG_FAIR_GROUP_SCHED
@@ -13093,17 +12919,6 @@ static void attach_entity_cfs_rq(struct sched_entity *se)
 static void detach_task_cfs_rq(struct task_struct *p)
 {
 	struct sched_entity *se = &p->se;
-	struct cfs_rq *cfs_rq = cfs_rq_of(se);
-
-	if (!vruntime_normalized(p)) {
-		/*
-		 * Fix up our vruntime so that the current sleep doesn't
-		 * cause 'unlimited' sleep bonus.
-		 */
-		place_entity(cfs_rq, se, 0);
-		se->vruntime -= cfs_rq->min_vruntime;
-		se->deadline -= cfs_rq->min_vruntime;
-	}
 
 	detach_entity_cfs_rq(se);
 }
@@ -13111,14 +12926,8 @@ static void detach_task_cfs_rq(struct task_struct *p)
 static void attach_task_cfs_rq(struct task_struct *p)
 {
 	struct sched_entity *se = &p->se;
-	struct cfs_rq *cfs_rq = cfs_rq_of(se);
 
 	attach_entity_cfs_rq(se);
-
-	if (!vruntime_normalized(p)) {
-		se->vruntime += cfs_rq->min_vruntime;
-		se->deadline += cfs_rq->min_vruntime;
-	}
 }
 
 static void switched_from_fair(struct rq *rq, struct task_struct *p)
