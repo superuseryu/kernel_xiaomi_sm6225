@@ -614,7 +614,7 @@ u64 avg_vruntime(struct cfs_rq *cfs_rq)
 
 #ifdef CONFIG_SCHED_BORE
 /*
- * Upstream BORE 7.0.0 (stable, firelzrd 1e2f57ad) inside the GKI-safe
+ * Upstream BORE 7.0.2 (stable, firelzrd b786b1b383) inside the GKI-safe
  * integration: per-task state lives in ANDROID_KABI slots (see
  * include/linux/sched.h), so upstream's struct bore_ctx task_struct field
  * is not used. 7.0.0 adds sleep credit (sched_credit_cap_us +
@@ -630,18 +630,14 @@ DEFINE_STATIC_KEY_FALSE(sched_burst_protect_slice_prefer_key);
 DEFINE_STATIC_KEY_FALSE(sched_credit_key);
 
 /*
- * 7.0.0 values except three mobile-tuning knobs:
- *   penalty_offset 20 (default 27 benchmarked: same-P wake-up p50 392us vs
- *   499us, -21%; keeps batch detection — see bench-results/p7_bore_sweep)
- *   penalty_scale 1024 (tuned mobile value)
- *   sapphire SM6225: 2-tier Kryo 265, wake path sensitive to burst penalty
+ * BORE 7.0.2 upstream defaults (owner directive: no local tweaks).
  */
 u8   __read_mostly sched_bore                   = 1;
 u8   __read_mostly sched_burst_inherit_type     = 2;
 u8   __read_mostly sched_burst_protect_slice_lv = 1;
 u8   __read_mostly sched_burst_smoothness       = 1;
-u8   __read_mostly sched_burst_penalty_offset   = 20;
-uint __read_mostly sched_burst_penalty_scale    = 1024;
+u8   __read_mostly sched_burst_penalty_offset   = 24;
+uint __read_mostly sched_burst_penalty_scale    = 1536;
 uint __read_mostly sched_burst_cache_lifetime   = 75000000;
 uint __read_mostly sched_credit_cap_us          = 16000;
 
@@ -826,11 +822,14 @@ static inline bool task_is_bore_eligible(struct task_struct *p)
 
 static inline u32 count_children_upto2(struct task_struct *p)
 {
-	struct list_head *head = &p->children;
-	struct list_head *first = READ_ONCE(head->next);
-	struct list_head *second = READ_ONCE(first->next);
+	struct task_struct *child;
+	u32 count = 0;
 
-	return (first != head) + (second != head);
+	list_for_each_entry_rcu(child, &p->children, sibling) {
+		if (++count >= 2)
+			break;
+	}
+	return count;
 }
 
 #define for_each_child_task(p, t) \
@@ -851,6 +850,8 @@ static u32 inherit_from_parent(struct task_struct *parent, u64 clone_flags)
 		parent = rcu_dereference(parent->real_parent);
 
 	for_each_child_task(parent, child) {
+		if (rcu_access_pointer(child->real_parent) != parent)
+			break;
 		if (count >= BURST_INHERIT_SCAN_LIMIT)
 			break;
 		if (scan++ >= BURST_INHERIT_SCAN_LIMIT)
@@ -12944,6 +12945,7 @@ static void switched_to_fair(struct rq *rq, struct task_struct *p)
 	 * of a switched-in task may carry (upstream 7.0.0 reset_task_bore).
 	 */
 	reset_task_bore(p);
+	reweight_task_by_prio(p, effective_prio_bore(p));
 #endif /* CONFIG_SCHED_BORE */
 
 	if (task_on_rq_queued(p)) {
