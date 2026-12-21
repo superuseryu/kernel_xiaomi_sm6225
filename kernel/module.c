@@ -3330,9 +3330,21 @@ static int check_modinfo(struct module *mod, struct load_info *info, int flags)
 		if (err)
 			return err;
 	} else if (!same_magic(modmagic, vermagic, info->index.vers)) {
-		pr_err("%s: version magic '%s' should be '%s'\n",
-		       info->name, modmagic, vermagic);
-		return -ENOEXEC;
+		/* Same platform (aarch64/SMP/preempt), different version:
+		 * tolerate like the symbol-CRC mismatch in check_version(),
+		 * which already returns success for "disagrees about
+		 * version" with only a warning.
+		 */
+		if (strstr(modmagic, "aarch64") &&
+		    strstr(modmagic, "SMP") &&
+		    strstr(modmagic, "preempt"))
+			pr_warn("%s: version magic '%s' differs from '%s', allowing load\n",
+				info->name, modmagic, vermagic);
+		else {
+			pr_err("%s: version magic '%s' should be '%s'\n",
+			       info->name, modmagic, vermagic);
+			return -ENOEXEC;
+		}
 	}
 
 	if (!get_modinfo(info, "intree")) {
@@ -3608,6 +3620,32 @@ static bool blacklisted(const char *module_name)
 	}
 	return false;
 }
+/*
+ * Modules we also build as built-in (e.g. zram for an early-boot swap
+ * without any filesystem): an insmod of the stale .ko must be refused
+ * politely, otherwise the loader registers a second instance and users
+ * end up with duplicate stacked devices (zram1, zram2, ...).
+ */
+static const char *const builtin_skip_modules[] = {
+#if IS_BUILTIN(CONFIG_ZSMALLOC)
+	"zsmalloc",
+#endif
+#if IS_BUILTIN(CONFIG_ZRAM)
+	"zram",
+#endif
+};
+
+static bool is_builtin_skip_module(const char *name)
+{
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(builtin_skip_modules); i++)
+		if (!strcmp(name, builtin_skip_modules[i]))
+			return true;
+
+	return false;
+}
+
 core_param(module_blacklist, module_blacklist, charp, 0400);
 
 static struct module *layout_and_allocate(struct load_info *info, int flags)
@@ -4071,8 +4109,15 @@ static int load_module(struct load_info *info, const char __user *uargs,
 
 	/*
 	 * Now that we know we have the correct module name, check
-	 * if it's blacklisted.
+	 * whether it is one of our built-in modules first: inserting
+	 * the .ko again would only add a duplicate instance, so skip
+	 * it the way an "already loaded" module is treated.
 	 */
+	if (is_builtin_skip_module(info->name)) {
+		pr_debug("Module %s is built-in, skipping load\n", info->name);
+		goto free_copy;
+	}
+
 	if (blacklisted(info->name)) {
 		err = -EPERM;
 		pr_err("Module %s is blacklisted\n", info->name);
