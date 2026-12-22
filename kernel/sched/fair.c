@@ -6961,7 +6961,15 @@ static void dequeue_task_fair(struct rq *rq, struct task_struct *p, int flags)
 			update_curr(cfs_rq);
 		/* 7.0.0: stamp the sleep time for the wakeup credit. */
 		bore_note_sleep(p, rq_clock(rq));
-		restart_burst_bore(p);
+		/*
+		 * 7.0.4: do not restart the burst of uninterruptible or
+		 * iowaiting sleepers - they did not burn CPU bursts.
+		 * (Upstream also excludes DEQUEUE_DELAYED; this tree has
+		 * no delayed dequeue.)
+		 */
+		if (p->in_iowait ||
+		    !(READ_ONCE(p->__state) & TASK_UNINTERRUPTIBLE))
+			restart_burst_bore(p);
 	}
 #endif /* CONFIG_SCHED_BORE */
 
