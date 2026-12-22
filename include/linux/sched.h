@@ -574,13 +574,13 @@ struct sched_entity {
 		u8 burst_score;
 		u8 _bore_pad;
 	});
-	ANDROID_KABI_RESERVE(3);
-	ANDROID_KABI_RESERVE(4);
+	ANDROID_KABI_USE(3, u64 min_slice);
+	ANDROID_KABI_USE(4, unsigned char custom_slice);
 #else /* !CONFIG_SCHED_BORE */
+	ANDROID_KABI_USE(3, u64 min_slice);
+	ANDROID_KABI_USE(4, unsigned char custom_slice);
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
-	ANDROID_KABI_RESERVE(3);
-	ANDROID_KABI_RESERVE(4);
 #endif /* CONFIG_SCHED_BORE */
 
 	/* EEVDF fields — appended at end to preserve KMI */
