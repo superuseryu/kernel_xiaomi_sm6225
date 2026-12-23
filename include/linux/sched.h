@@ -1542,17 +1542,32 @@ struct task_struct {
 
 #ifdef CONFIG_SCHED_BORE
 	/*
-	 * BORE 7.0.0 sleep credit & reweight recursion guard in KABI slots
-	 * so GKI KMI is preserved.
+	 * BORE state in KABI slots so the GKI KMI is preserved (upstream
+	 * 7.0.4 keeps it in a struct bore_ctx task_struct member):
+	 *
+	 *   slot 2  sleep credit timestamp (upstream bore.credit_sleep)
+	 *   slot 3  reweight recursion guard + futex-wait flag
+	 *           (upstream bore.stop_update / bore.futex_waiting)
+	 *   slot 4  burst cache "subtree" (upstream leader->bore.subtree),
+	 *           union bore_bc stored as plain u64, cast in bore.c
+	 *   slot 5  burst cache "group"   (upstream leader->bore.group)
+	 *
+	 * union bore_bc lives in kernel/sched/bore.c: sched.h gains no new
+	 * types.  With CONFIG_SCHED_BORE off every slot stays RESERVE'd.
 	 */
-	ANDROID_KABI_USE(2, u64 credit_sleep);
-	ANDROID_KABI_USE(3, bool stop_bore_update);
+	ANDROID_KABI_USE(2, u64 bore_credit_sleep);
+	ANDROID_KABI_USE(3, struct {
+		bool stop_bore_update;
+		bool futex_waiting;
+	});
+	ANDROID_KABI_USE(4, u64 bore_subtree_cache);
+	ANDROID_KABI_USE(5, u64 bore_group_cache);
 #else /* !CONFIG_SCHED_BORE */
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
-#endif /* CONFIG_SCHED_BORE */
 	ANDROID_KABI_RESERVE(4);
 	ANDROID_KABI_RESERVE(5);
+#endif /* CONFIG_SCHED_BORE */
 
 #ifdef CONFIG_SYSVIPC
 	ANDROID_KABI_USE(6, struct sysv_sem sysvsem);

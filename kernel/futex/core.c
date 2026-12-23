@@ -44,6 +44,9 @@
 
 #include "../locking/rtmutex_common.h"
 #include <trace/hooks/futex.h>
+#ifdef CONFIG_SCHED_BORE
+#include <linux/sched/bore.h>
+#endif /* CONFIG_SCHED_BORE */
 
 /*
  * READ this before attempting to hack on futexes!
@@ -2871,8 +2874,14 @@ static void futex_wait_queue_me(struct futex_hash_bucket *hb, struct futex_q *q,
 		 * is no timeout, or if it has yet to expire.
 		 */
 		if (!timeout || timeout->task) {
+#ifdef CONFIG_SCHED_BORE
+			current->futex_waiting = true;
+#endif /* CONFIG_SCHED_BORE */
 			trace_android_vh_futex_sleep_start(current);
 			freezable_schedule();
+#ifdef CONFIG_SCHED_BORE
+			current->futex_waiting = false;
+#endif /* CONFIG_SCHED_BORE */
 		}
 	}
 	__set_current_state(TASK_RUNNING);

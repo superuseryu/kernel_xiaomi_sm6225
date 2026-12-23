@@ -1956,7 +1956,12 @@ static inline void dirty_sched_domain_sysctl(int cpu)
 }
 #endif
 
+#ifdef CONFIG_SCHED_BORE
+extern unsigned int sysctl_sched_min_base_slice;
+extern void sched_update_min_base_slice(void);
+#else /* !CONFIG_SCHED_BORE */
 extern int sched_update_scaling(void);
+#endif /* CONFIG_SCHED_BORE */
 
 extern void flush_smp_call_function_from_idle(void);
 
@@ -2424,6 +2429,11 @@ extern void init_sched_rt_class(void);
 extern void init_sched_fair_class(void);
 
 extern void reweight_task(struct task_struct *p, int prio);
+
+#ifdef CONFIG_SCHED_BORE
+/* bore.c's reweight_task_by_prio() ends in set_load_weight() (upstream). */
+extern void set_load_weight(struct task_struct *p, bool update_load);
+#endif /* CONFIG_SCHED_BORE */
 
 extern void resched_curr(struct rq *rq);
 extern void resched_cpu(int cpu);

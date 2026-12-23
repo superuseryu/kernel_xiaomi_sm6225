@@ -1239,7 +1239,7 @@ int tg_nop(struct task_group *tg, void *data)
 }
 #endif
 
-static void set_load_weight(struct task_struct *p, bool update_load)
+void set_load_weight(struct task_struct *p, bool update_load)
 {
 #ifdef CONFIG_SCHED_BORE
 	/* 7.0.0: the weight follows the effective prio (static + BORE
@@ -9684,9 +9684,7 @@ void __init sched_init(void)
 #endif
 
 #ifdef CONFIG_SCHED_BORE
-	sched_init_bore();
-	printk(KERN_INFO "%s %s by %s\n", SCHED_BORE_PROGNAME,
-		SCHED_BORE_VERSION, SCHED_BORE_AUTHOR);
+	sched_init_bore(); /* banner moved into bore.c (upstream layout) */
 #endif /* CONFIG_SCHED_BORE */
 
 	wait_bit_init();

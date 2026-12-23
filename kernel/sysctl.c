@@ -239,28 +239,10 @@ static int bpf_unpriv_handler(struct ctl_table *table, int write,
 }
 #endif /* CONFIG_BPF_SYSCALL && CONFIG_SYSCTL */
 
-#ifdef CONFIG_SCHED_BORE
-extern u8   sched_bore;
-extern u8   sched_burst_inherit_type;
-extern u8   sched_burst_protect_slice_lv;
-extern u8   sched_burst_smoothness;
-extern u8   sched_burst_penalty_offset;
-extern uint sched_burst_penalty_scale;
-extern uint sched_burst_cache_lifetime;
-extern uint sched_credit_cap_us;
-extern int sched_bore_update_handler(struct ctl_table *table, int write,
-		void __user *buffer, size_t *lenp, loff_t *ppos);
-extern int sched_burst_inherit_type_update_handler(struct ctl_table *table,
-		int write, void __user *buffer, size_t *lenp, loff_t *ppos);
-extern int sched_burst_protect_slice_lv_update_handler(struct ctl_table *table,
-		int write, void __user *buffer, size_t *lenp, loff_t *ppos);
-extern int sched_credit_cap_us_update_handler(struct ctl_table *table,
-		int write, void __user *buffer, size_t *lenp, loff_t *ppos);
-static int __maybe_unused three            = 3;
-static int __maybe_unused sixty_four       = 64;
-static int __maybe_unused maxval_12_bits   = 4095;
-static int __maybe_unused maxval_1_million = 1000000;
-#endif /* CONFIG_SCHED_BORE */
+/*
+ * BORE kernel sysctls moved to kernel/sched/bore.c (upstream layout,
+ * register_sysctl_init in sched_bore_sysctl_init()).
+ */
 
 /*
  * /proc/sys support
@@ -1787,89 +1769,6 @@ int proc_do_static_key(struct ctl_table *table, int write,
 }
 
 static struct ctl_table kern_table[] = {
-#ifdef CONFIG_SCHED_BORE
-	{
-		.procname	= "sched_bore",
-		.data		= &sched_bore,
-		.maxlen		= sizeof(u8),
-		.mode		= 0644,
-		.proc_handler	= sched_bore_update_handler,
-		.extra1		= SYSCTL_ZERO,
-		.extra2		= SYSCTL_ONE,
-	},
-	{
-		/* 7.0.0 fork-time burst inheritance: 0 = off,
-		 * 1 = direct parent, 2 = ancestor-hub lineage. */
-		.procname	= "sched_burst_inherit_type",
-		.data		= &sched_burst_inherit_type,
-		.maxlen		= sizeof(u8),
-		.mode		= 0644,
-		.proc_handler	= sched_burst_inherit_type_update_handler,
-		.extra1		= SYSCTL_ZERO,
-		.extra2		= SYSCTL_TWO,
-	},
-	{
-		/* 7.0.0: 0-3, 3 is the strongest decay smoothing. */
-		.procname	= "sched_burst_smoothness",
-		.data		= &sched_burst_smoothness,
-		.maxlen		= sizeof(u8),
-		.mode		= 0644,
-		.proc_handler	= proc_dou8vec_minmax,
-		.extra1		= SYSCTL_ZERO,
-		.extra2		= &three,
-	},
-	{
-		.procname	= "sched_burst_penalty_offset",
-		.data		= &sched_burst_penalty_offset,
-		.maxlen		= sizeof(u8),
-		.mode		= 0644,
-		.proc_handler	= proc_dou8vec_minmax,
-		.extra1		= SYSCTL_ZERO,
-		.extra2		= &sixty_four,
-	},
-	{
-		.procname	= "sched_burst_penalty_scale",
-		.data		= &sched_burst_penalty_scale,
-		.maxlen		= sizeof(uint),
-		.mode		= 0644,
-		.proc_handler	= proc_douintvec_minmax,
-		.extra1		= SYSCTL_ZERO,
-		.extra2		= &maxval_12_bits,
-	},
-	{
-		/*
-		 * BORE 7.0.0: retained for the cached-inheritance path.
-		 * Live-penalty inheritance does not read it, so it is
-		 * inert and kept for user-space compatibility.
-		 */
-		.procname	= "sched_burst_cache_lifetime",
-		.data		= &sched_burst_cache_lifetime,
-		.maxlen		= sizeof(uint),
-		.mode		= 0644,
-		.proc_handler	= proc_douintvec,
-	},
-	{
-		/* 7.0.0: 0 off, 1 conditional slice protection,
-		 * 2 + prefer-heavier on ties. */
-		.procname	= "sched_burst_protect_slice_lv",
-		.data		= &sched_burst_protect_slice_lv,
-		.maxlen		= sizeof(u8),
-		.mode		= 0644,
-		.proc_handler	= sched_burst_protect_slice_lv_update_handler,
-		.extra1		= SYSCTL_ZERO,
-		.extra2		= &three,
-	},
-	{
-		/* 7.0.0: wakeup sleep-credit cap in microseconds (0 = off). */
-		.procname	= "sched_credit_cap_us",
-		.data		= &sched_credit_cap_us,
-		.maxlen		= sizeof(uint),
-		.mode		= 0644,
-		.proc_handler	= sched_credit_cap_us_update_handler,
-		.extra1		= SYSCTL_ZERO,
-		.extra2		= &maxval_1_million,
-	},
-#endif /* CONFIG_SCHED_BORE */
 #ifdef CONFIG_SCHEDSTATS
 	{
 		.procname	= "sched_schedstats",
