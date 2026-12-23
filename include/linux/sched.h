@@ -579,7 +579,8 @@ struct sched_entity {
 		unsigned char custom_slice;
 		struct {
 			u8 sched_delayed : 1;
-			u8 __sched_delayed_pad : 7;
+			u8 rel_deadline : 1;
+			u8 __sched_delayed_pad : 6;
 		};
 	});
 #else /* !CONFIG_SCHED_BORE */
@@ -588,7 +589,8 @@ struct sched_entity {
 		unsigned char custom_slice;
 		struct {
 			u8 sched_delayed : 1;
-			u8 __sched_delayed_pad : 7;
+			u8 rel_deadline : 1;
+			u8 __sched_delayed_pad : 6;
 		};
 	});
 	ANDROID_KABI_RESERVE(1);

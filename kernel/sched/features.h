@@ -171,6 +171,20 @@ SCHED_FEAT(WA_WEIGHT, true)
 SCHED_FEAT(WA_BIAS, true)
 
 /*
+ * Delay dequeue: keep the task on the runqueue (marked sched_delayed)
+ * until its lag is fully consumed, so vlag stays accurate for EEVDF
+ * placement on the next wakeup.
+ */
+SCHED_FEAT(DELAY_DEQUEUE, true)
+
+/*
+ * Delay dequeue: zero lag on the sleep transition instead of keeping
+ * it — protects bursty interactive sleeps from carrying unfairness
+ * into the next run (see requeue_delayed_entity()).
+ */
+SCHED_FEAT(DELAY_ZERO, true)
+
+/*
  * UtilEstimation. Use estimated CPU utilization.
  */
 SCHED_FEAT(UTIL_EST, true)
