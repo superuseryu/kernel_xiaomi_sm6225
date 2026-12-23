@@ -4991,7 +4991,8 @@ vslice_found:
 	 */
 	if (static_branch_likely(&sched_bore_key) &&
 	    static_branch_unlikely(&sched_credit_key) &&
-	    entity_is_task(se) && (flags & ENQUEUE_WAKEUP)) {
+	    entity_is_task(se) && (flags & ENQUEUE_WAKEUP) &&
+	    !se->sched_delayed) {
 		u64 credit = bore_credit_ns(task_of(se));
 
 		if (credit && se->deadline > credit)
@@ -6972,6 +6973,11 @@ static bool dequeue_task_fair(struct rq *rq, struct task_struct *p, int flags)
 	return true;
 }
 
+static inline unsigned int cfs_h_nr_delayed(struct rq *rq)
+{
+	return (rq->cfs.h_nr_queued - rq->cfs.h_nr_runnable);
+}
+
 #ifdef CONFIG_SMP
 
 /* Working cpumask for: load_balance, load_balance_newidle. */
@@ -7131,8 +7137,12 @@ wake_affine_idle(int this_cpu, int prev_cpu, int sync)
 	if (available_idle_cpu(this_cpu) && cpus_share_cache(this_cpu, prev_cpu))
 		return available_idle_cpu(prev_cpu) ? prev_cpu : this_cpu;
 
-	if (sync && cpu_rq(this_cpu)->nr_running == 1)
-		return this_cpu;
+	if (sync) {
+		struct rq *rq = cpu_rq(this_cpu);
+
+		if ((rq->nr_running - cfs_h_nr_delayed(rq)) == 1)
+			return this_cpu;
+	}
 
 	if (available_idle_cpu(prev_cpu))
 		return prev_cpu;
