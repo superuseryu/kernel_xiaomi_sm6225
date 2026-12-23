@@ -575,10 +575,22 @@ struct sched_entity {
 		u8 _bore_pad;
 	});
 	ANDROID_KABI_USE(3, u64 min_slice);
-	ANDROID_KABI_USE(4, unsigned char custom_slice);
+	ANDROID_KABI_USE(4, union {
+		unsigned char custom_slice;
+		struct {
+			u8 sched_delayed : 1;
+			u8 __sched_delayed_pad : 7;
+		};
+	});
 #else /* !CONFIG_SCHED_BORE */
 	ANDROID_KABI_USE(3, u64 min_slice);
-	ANDROID_KABI_USE(4, unsigned char custom_slice);
+	ANDROID_KABI_USE(4, union {
+		unsigned char custom_slice;
+		struct {
+			u8 sched_delayed : 1;
+			u8 __sched_delayed_pad : 7;
+		};
+	});
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 #endif /* CONFIG_SCHED_BORE */

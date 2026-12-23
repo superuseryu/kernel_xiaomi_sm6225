@@ -1502,7 +1502,7 @@ void walt_cfs_tick(struct rq *rq)
 	 * If the current is not MVP means, we have to re-schedule to
 	 * see if we can run any other task including MVP tasks.
 	 */
-	if ((wrq->mvp_tasks.next != &wts->mvp_list) && rq->cfs.h_nr_running > 1)
+	if ((wrq->mvp_tasks.next != &wts->mvp_list) && rq->cfs.h_nr_queued > 1)
 		resched_curr(rq);
 
 out:

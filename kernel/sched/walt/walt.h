@@ -605,8 +605,8 @@ static inline bool asym_cap_sibling_group_has_capacity(int dst_cpu, int margin)
 	if (!cpu_active(sib1) || !cpu_active(sib2))
 		return false;
 
-	nr_running = cpu_rq(sib1)->cfs.h_nr_running +
-			cpu_rq(sib2)->cfs.h_nr_running;
+	nr_running = cpu_rq(sib1)->cfs.h_nr_queued +
+			cpu_rq(sib2)->cfs.h_nr_queued;
 
 	if (nr_running <= 2)
 		return true;
