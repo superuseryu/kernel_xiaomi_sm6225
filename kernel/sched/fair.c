@@ -4946,9 +4946,11 @@ place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int flags)
 	se->vruntime = vruntime - lag;
 
 	if (sched_feat(PLACE_REL_DEADLINE) && se->rel_deadline) {
+		/* GKI parity: the vendor hook only observes the full placement
+		 * at the tail of place_entity(); this early return mirrors
+		 * android16-6.12-lts. */
 		se->deadline += se->vruntime;
 		se->rel_deadline = 0;
-		trace_android_rvh_place_entity(cfs_rq, se, initial, &vruntime);
 		return;
 	}
 
@@ -4986,8 +4988,8 @@ vslice_found:
 	/*
 	 * BORE sleep credit: shorten the deadline of a freshly woken
 	 * task by its capped sleep time (see bore_credit_ns()).
-	 * (Upstream also skips !se->sched_delayed here; this tree has
-	 * no delayed-dequeue, so the flag never applies.)
+	 * (Upstream also skips !se->sched_delayed here; a delayed
+	 * entity keeps its old deadline until fully dequeued.)
 	 */
 	if (static_branch_likely(&sched_bore_key) &&
 	    static_branch_unlikely(&sched_credit_key) &&
@@ -6917,6 +6919,7 @@ static int dequeue_entities(struct rq *rq, struct sched_entity *se, int flags)
 		flags &= ~(DEQUEUE_DELAYED | DEQUEUE_SPECIAL);
 	}
 
+	trace_android_rvh_dequeue_task_fair(rq, p, flags);
 	for_each_sched_entity(se) {
 		cfs_rq = cfs_rq_of(se);
 
@@ -8591,18 +8594,18 @@ again:
 		return NULL;
 
 	do {
-		struct sched_entity *curr = cfs_rq->curr;
+		/*
+		 * check_cfs_rq_runtime() must run even without a current
+		 * entity: a throttle that fires at pick time has to be
+		 * caught here or the pick can return a task from a
+		 * throttled hierarchy (unified form, 3b3dd89b8bb0f).
+		 * Might not have done put_prev_entity().
+		 */
+		if (cfs_rq->curr && cfs_rq->curr->on_rq)
+			update_curr(cfs_rq);
 
-		/* When we pick for a remote RQ, we'll not have done put_prev_entity() */
-		if (curr) {
-			if (curr->on_rq)
-				update_curr(cfs_rq);
-			else
-				curr = NULL;
-
-			if (unlikely(check_cfs_rq_runtime(cfs_rq)))
-				goto again;
-		}
+		if (unlikely(check_cfs_rq_runtime(cfs_rq)))
+			goto again;
 
 		se = pick_next_entity(rq, cfs_rq);
 		if (!se)

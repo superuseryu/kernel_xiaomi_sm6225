@@ -1661,6 +1661,9 @@ static inline void uclamp_rq_inc(struct rq *rq, struct task_struct *p)
 	if (unlikely(!p->sched_class->uclamp_enabled))
 		return;
 
+	if (p->se.sched_delayed)
+		return;
+
 	for_each_clamp_id(clamp_id)
 		uclamp_rq_inc_id(rq, p, clamp_id);
 
@@ -1683,6 +1686,9 @@ static inline void uclamp_rq_dec(struct rq *rq, struct task_struct *p)
 		return;
 
 	if (unlikely(!p->sched_class->uclamp_enabled))
+		return;
+
+	if (p->se.sched_delayed)
 		return;
 
 	for_each_clamp_id(clamp_id)
@@ -2098,7 +2104,17 @@ inline bool dequeue_task(struct rq *rq, struct task_struct *p, int flags)
 	 */
 	uclamp_rq_dec(rq, p);
 	trace_android_rvh_dequeue_task(rq, p, flags);
-	return p->sched_class->dequeue_task(rq, p, flags);
+	{
+		/*
+		 * Keep the 5.15-era vendor contract for walt: the hook must
+		 * fire on every dequeue, including the delayed 'failure'
+		 * path where the task stays queued with ->sched_delayed=1.
+		 */
+		bool dequeue_task_result = p->sched_class->dequeue_task(rq, p, flags);
+
+		trace_android_rvh_after_dequeue_task(rq, p, flags);
+		return dequeue_task_result;
+	}
 }
 
 void activate_task(struct rq *rq, struct task_struct *p, int flags)
@@ -6497,7 +6513,11 @@ static bool try_to_block_task(struct rq *rq, struct task_struct *p,
 	p->sched_contributes_to_load =
 		(task_state & TASK_UNINTERRUPTIBLE) &&
 		!(task_state & TASK_NOLOAD) &&
-		!(task_state & PF_FROZEN);
+		/*
+		 * This tree carries the pre-6.12 freezer scheme: frozen is a
+		 * task flag (PF_FROZEN), not a __state bit (TASK_FROZEN).
+		 */
+		!(p->flags & PF_FROZEN);
 
 	if (unlikely(is_special_task_state(task_state)))
 		flags |= DEQUEUE_SPECIAL;
