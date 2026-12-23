@@ -6955,6 +6955,11 @@ enqueue_task_fair(struct rq *rq, struct task_struct *p, int flags)
 		se_update_runnable(se);
 		update_cfs_group(se);
 
+		se->slice = slice;
+		if (se != cfs_rq->curr)
+			min_vruntime_cb_propagate(&se->run_node, NULL);
+		slice = cfs_rq_min_slice(cfs_rq);
+
 		cfs_rq->h_nr_running++;
 		cfs_rq->idle_h_nr_running += idle_h_nr_running;
 
@@ -13542,7 +13547,7 @@ __init void init_sched_fair_class(void)
 #endif
 #endif /* SMP */
 
-	pr_info("EEVDF scheduler initialized (backport from Linux 6.6)\n");
+	pr_info("EEVDF scheduler initialized\n");
 }
 
 /*
@@ -13553,7 +13558,6 @@ __init void init_sched_fair_class(void)
 static int sched_eevdf_show(struct seq_file *m, void *v)
 {
 	seq_puts(m, "EEVDF (Earliest Eligible Virtual Deadline First)\n");
-	seq_puts(m, "Backport: Linux 6.6 -> GKI 5.10\n");
 	seq_printf(m, "PLACE_LAG:              %s\n",
 		   sched_feat(PLACE_LAG) ? "enabled" : "disabled");
 	seq_printf(m, "PLACE_DEADLINE_INITIAL: %s\n",
