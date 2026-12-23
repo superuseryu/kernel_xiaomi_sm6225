@@ -1273,8 +1273,22 @@ static inline bool min_vruntime_update(struct sched_entity *se, bool exit)
 	       se->min_slice == old_min_slice;
 }
 
-RB_DECLARE_CALLBACKS(static, min_vruntime_cb, struct sched_entity,
-		     run_node, min_deadline, min_vruntime_update);
+/*
+ * The tree is augmented with TWO fields (min_deadline, min_slice), so the
+ * single-field RB_DECLARE_CALLBACKS template cannot be used: its copy and
+ * rotate hooks only carry one augmented field across rotations (upstream
+ * 51b0e68cfa0a "sched/eevdf: Fix rb augmented with multi fields").  Use the
+ * multi-field template with an explicit copy hook.
+ */
+static inline void min_vruntime_copy(struct sched_entity *new,
+				     struct sched_entity *old)
+{
+	new->min_deadline = old->min_deadline;
+	new->min_slice = old->min_slice;
+}
+
+RB_DECLARE_CALLBACKS_MULTI(static, min_vruntime_cb, struct sched_entity,
+		     run_node, min_vruntime_copy, min_vruntime_update);
 
 /*
  * Enqueue an entity into the rb-tree (augmented with min_vruntime):
