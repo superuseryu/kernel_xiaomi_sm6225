@@ -3403,6 +3403,13 @@ unsigned long wait_task_inactive(struct task_struct *p, unsigned int match_state
 		ncsw = 0;
 		if (!match_state || READ_ONCE(p->__state) == match_state)
 			ncsw = p->nvcsw | LONG_MIN; /* sets MSB */
+
+		/*
+		 * If task is sched_delayed, force dequeue it, to avoid always
+		 * hitting the tick timeout in the queued case
+		 */
+		if (p->se.sched_delayed)
+			dequeue_task(rq, p, DEQUEUE_SLEEP | DEQUEUE_DELAYED);
 		task_rq_unlock(rq, p, &rf);
 
 		/*
