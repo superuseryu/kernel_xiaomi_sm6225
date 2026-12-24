@@ -12,8 +12,8 @@
  * GKI adaptation (this tree only — see include/linux/sched/bore.h for the
  * layout map).  Upstream embeds `struct bore_ctx bore` in task_struct; that
  * breaks the GKI KMI, so per-task state lives in existing ANDROID_KABI
- * slots.  The ONLY textual divergences from upstream 7.0.4 (patch
- * 0001-linux6.12.37-bore-7.0.4, 4bedc0c9c1c9) are:
+ * slots.  The ONLY textual divergences from upstream 7.0.6 (patch
+ * 0001-linux6.12.37-bore-7.0.6, c44943a78cde416) are:
  *   - `p->bore.X` accesses spell the KABI-slot fields directly
  *     (p->se.burst_time, p->se.burst_penalty, p->bore_credit_sleep, ...)
  *   - union bore_bc + BORE_BC_TIMESTAMP_SHIFT live here (sched.h is not
@@ -48,7 +48,6 @@ uint __read_mostly sched_burst_cache_lifetime   = 75000000;
 
 uint __read_mostly sched_credit_cap_us = 16000;
 
-static int __maybe_unused maxval_prio    =   39;
 /* 5.15 sysctl.h has no SYSCTL_THREE (added upstream later). */
 static int __maybe_unused three          =    3;
 static int __maybe_unused maxval_6_bits  =   63;
@@ -63,6 +62,39 @@ static int __maybe_unused maxval_1_million = 1000000;
 #define BURST_CACHE_THREAD_LIMIT 126
 
 static u32 bore_reciprocal_lut[BURST_CACHE_SAMPLE_LIMIT + 1];
+
+#ifdef CONFIG_64BIT
+#define BORE_PRIO_EXT 7
+#else
+#define BORE_PRIO_EXT 0
+#endif
+#define BORE_MAX_PRIO (NICE_WIDTH - 1 + BORE_PRIO_EXT)
+
+static const u32 bore_ext_weight_fp[] = {
+	12288, 9830, 7864, 6291, 5033, 4027, 3221,
+};
+
+static const u32 bore_ext_wmult[] = {
+	357913941, 447410632, 559263290, 699101337,
+	873841945, 1092139685, 1365428908,
+};
+
+static inline u32 prio_weight_fp(int prio) {
+	if (prio < NICE_WIDTH)
+		return (u32)sched_prio_to_weight[prio] << 10;
+	return bore_ext_weight_fp[prio - NICE_WIDTH];
+}
+
+static inline u32 prio_wmult(int prio) {
+	if (prio < NICE_WIDTH)
+		return sched_prio_to_wmult[prio];
+	return bore_ext_wmult[prio - NICE_WIDTH];
+}
+
+void load_weight_of_prio_bore(int prio, struct load_weight *lw) {
+	lw->weight     = prio_weight_fp(prio) >> (20 - NICE_0_LOAD_SHIFT);
+	lw->inv_weight = prio_wmult(prio);
+}
 
 DEFINE_STATIC_KEY_TRUE(sched_burst_inherit_key);
 DEFINE_STATIC_KEY_TRUE(sched_burst_ancestor_key);
@@ -116,8 +148,8 @@ static inline u32 calc_burst_penalty(u64 burst_time) {
 
 static inline u64 rescale_slice(u64 delta, u8 old_prio, u8 new_prio) {
 	u64 unscaled, rescaled;
-	unscaled = mul_u64_u32_shr(delta   , sched_prio_to_weight[old_prio], 10);
-	rescaled = mul_u64_u32_shr(unscaled, sched_prio_to_wmult [new_prio], 22);
+	unscaled = mul_u64_u32_shr(delta   , prio_weight_fp(old_prio), 20);
+	rescaled = mul_u64_u32_shr(unscaled, prio_wmult    (new_prio), 22);
 	return rescaled;
 }
 
@@ -131,12 +163,12 @@ static inline u32 binary_smooth(u32 new, u32 old) {
 
 void reweight_task_by_prio(struct task_struct *p, int prio) {
 	struct sched_entity *se;
-	unsigned long weight;
+	struct load_weight lw;
 
 	if (task_has_idle_policy(p)) return;
 
 	se = &p->se;
-	weight = scale_load(sched_prio_to_weight[prio]);
+	load_weight_of_prio_bore(prio, &lw);
 
 	if (se->on_rq) {
 		p->stop_bore_update = true;
@@ -145,12 +177,15 @@ void reweight_task_by_prio(struct task_struct *p, int prio) {
 		 * this tree that helper is private to fair.c, so go through
 		 * the exported reweight_task() (same entity path, including
 		 * the update_curr() recursion guard via stop_bore_update).
+		 * Since 7.0.6 reweight_task() resolves the weight through
+		 * the same BORE LUT (effective prio can exceed the 40-entry
+		 * tables).
 		 */
 		reweight_task(p, prio);
 		p->stop_bore_update = false;
 	} else
-		se->load.weight = weight;
-	se->load.inv_weight = sched_prio_to_wmult[prio];
+		se->load.weight = lw.weight;
+	se->load.inv_weight = lw.inv_weight;
 }
 
 u8 effective_prio_bore(struct task_struct *p) {
@@ -159,7 +194,7 @@ u8 effective_prio_bore(struct task_struct *p) {
 	if (static_branch_likely(&sched_bore_key))
 		prio += bore_score(p);
 	prio &= ~(prio >> 31);
-	diff = prio - maxval_prio;
+	diff = prio - BORE_MAX_PRIO;
 	prio -= (diff & ~(diff >> 31));
 	return (u8)prio;
 }

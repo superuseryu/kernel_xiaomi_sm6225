@@ -1263,12 +1263,29 @@ void set_load_weight(struct task_struct *p, bool update_load)
 	 * SCHED_OTHER tasks have to update their load when changing their
 	 * weight
 	 */
+#ifdef CONFIG_SCHED_BORE
+	/*
+	 * 7.0.6: the weight follows the BORE LUT (effective prio can exceed
+	 * the 40-entry tables); the reweight path carries the LUT-resolved
+	 * weight so fair.c's reweight_task() does not re-index the tables.
+	 */
+	{
+		struct load_weight lw;
+
+		load_weight_of_prio_bore(prio, &lw);
+		if (update_load && p->sched_class == &fair_sched_class)
+			reweight_task(p, prio);
+		else
+			*load = lw;
+	}
+#else /* !CONFIG_SCHED_BORE */
 	if (update_load && p->sched_class == &fair_sched_class) {
 		reweight_task(p, prio);
 	} else {
 		load->weight = scale_load(sched_prio_to_weight[prio]);
 		load->inv_weight = sched_prio_to_wmult[prio];
 	}
+#endif /* CONFIG_SCHED_BORE */
 }
 
 #ifdef CONFIG_UCLAMP_TASK

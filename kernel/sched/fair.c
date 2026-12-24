@@ -3600,10 +3600,24 @@ void reweight_task(struct task_struct *p, int prio)
 	struct sched_entity *se = &p->se;
 	struct cfs_rq *cfs_rq = cfs_rq_of(se);
 	struct load_weight *load = &se->load;
+#ifdef CONFIG_SCHED_BORE
+	/*
+	 * BORE 7.0.6: the effective prio can exceed the 40-entry
+	 * sched_prio_to_weight[] tables (up to BORE_MAX_PRIO); resolve the
+	 * weight through the BORE LUT, which falls back to those tables for
+	 * prio < NICE_WIDTH (bit-identical values on both conventions).
+	 */
+	struct load_weight lw;
+
+	load_weight_of_prio_bore(prio, &lw);
+	reweight_entity(cfs_rq, se, lw.weight);
+	load->inv_weight = lw.inv_weight;
+#else
 	unsigned long weight = scale_load(sched_prio_to_weight[prio]);
 
 	reweight_entity(cfs_rq, se, weight);
 	load->inv_weight = sched_prio_to_wmult[prio];
+#endif
 }
 EXPORT_SYMBOL_GPL(reweight_task);
 
@@ -6658,7 +6672,8 @@ static void dequeue_task_fair(struct rq *rq, struct task_struct *p, int flags)
 		 * no delayed dequeue.)
 		 */
 		if (p->in_iowait ||
-		    !(READ_ONCE(p->__state) & TASK_UNINTERRUPTIBLE))
+		    !(READ_ONCE(p->__state) &
+		      (TASK_UNINTERRUPTIBLE | TASK_RTLOCK_WAIT)))
 			restart_burst_bore(p);
 	}
 #endif /* CONFIG_SCHED_BORE */
@@ -12651,12 +12666,10 @@ static void switched_to_fair(struct rq *rq, struct task_struct *p)
 	attach_task_cfs_rq(p);
 #ifdef CONFIG_SCHED_BORE
 	/*
-	 * Switched out of another class: reset the BORE state the memcpy
-	 * of a switched-in task may carry (upstream 7.0.0 reset_task_bore),
-	 * then apply the BORE effective weight (set_load_weight consults
+	 * 7.0.6: reset_task_bore() removed (upstream) - the weight alone
+	 * follows the class switch via set_load_weight (consults
 	 * effective_prio_bore()).
 	 */
-    	reset_task_bore(p);
 	set_load_weight(p, true);
 #endif /* CONFIG_SCHED_BORE */
 

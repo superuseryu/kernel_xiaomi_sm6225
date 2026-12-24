@@ -2,7 +2,7 @@
 /*
  * include/linux/sched/bore.h - BORE (Burst-Oriented Response Enhancer)
  *
- * Upstream: firelzrd/bore-scheduler 7.0.4 (stable 19cfa07068), Masahito Suzuki.
+ * Upstream: firelzrd/bore-scheduler 7.0.6 (stable 84da188d86), Masahito Suzuki.
  *
  * GKI adaptation map — the ONLY tree divergence.  Upstream adds
  * `struct bore_ctx bore` (40B) to task_struct, which would break the GKI
@@ -34,7 +34,7 @@
 #define SCHED_BORE_AUTHOR   "Masahito Suzuki"
 #define SCHED_BORE_PROGNAME "BORE CPU Scheduler modification"
 
-#define SCHED_BORE_VERSION  "7.0.4"
+#define SCHED_BORE_VERSION  "7.0.6"
 
 extern u8   __read_mostly sched_bore;
 extern u8   __read_mostly sched_burst_inherit_type;
@@ -64,6 +64,7 @@ extern void bore_note_sleep(struct task_struct *p, u64 now);
 extern u64  bore_credit_ns(struct task_struct *p);
 
 extern u8   effective_prio_bore(struct task_struct *p);
+extern void load_weight_of_prio_bore(int prio, struct load_weight *lw);
 extern void update_curr_bore(struct task_struct *p, u64 delta_exec);
 extern void restart_burst_bore(struct task_struct *p);
 extern void restart_burst_rescale_deadline_bore(struct task_struct *p);
