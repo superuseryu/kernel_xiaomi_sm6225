@@ -8741,6 +8741,9 @@ enum migration_type {
 /* This balance operation has detached at least one task. Sticky across the
  * more_balance retries, so it reflects the whole operation, not one scan. */
 #define LBF_MOVED	0x20
+/* sched_balance_rq() redirected this operation from a CPU the tasks could not
+ * run on to another CPU of the same group (LBF_DST_PINNED -> new_dst_cpu). */
+#define LBF_DST_REDIRECTED	0x40
 
 struct lb_env {
 	struct sched_domain	*sd;
@@ -9029,7 +9032,7 @@ static struct task_struct *detach_one_task(struct lb_env *env)
 #define SCHED_CAMBYSES_AUTHOR	"Masahito Suzuki"
 #define SCHED_CAMBYSES_PROGNAME	"Cambyses CFS Load Balancer modification"
 
-#define SCHED_CAMBYSES_VERSION	"0.7.0"
+#define SCHED_CAMBYSES_VERSION	"0.7.2"
 
 static int __init sched_cambyses_init(void)
 {
@@ -9061,8 +9064,9 @@ struct lb_concession {
  * Whether this balance operation concedes to the cheapest candidate.
  *
  * Only a balance pulling into an idle CPU does: handing it work is a win even
- * when the task overshoots, so conceding on the first scan that admits nothing
- * is worth it.  A busy destination gains nothing from an overshoot but can
+ * when the task overshoots, as long as the overshoot still shrinks the
+ * imbalance (see lb_cost_fits()), so conceding on the first scan that admits
+ * nothing is worth it.  A busy destination gains nothing from an overshoot but can
  * flip the imbalance and bounce the task back, so it keeps the upstream
  * relaxation, which concedes only after failures have been recorded.
  *
@@ -9070,10 +9074,17 @@ struct lb_concession {
  * idle_cpu(env->dst_cpu), which a wakeup can change between candidates and so
  * split one scan across both rules.  detach_tasks() needs no matching test:
  * the concession is only ever recorded when this returns true.
+ *
+ * Not after a redirect.  When the tasks cannot run on the idle CPU that asked
+ * for them, sched_balance_rq() retries towards another CPU of its group, but
+ * env->idle still describes the CPU that asked.  The new destination is
+ * normally busy, so an overshoot there is exactly what the idle-only rule
+ * exists to prevent.
  */
 static inline bool lb_concede_cheapest(struct lb_env *env)
 {
-	return sched_feat(LB_CONCEDE_CHEAPEST) && env->idle != CPU_NOT_IDLE;
+	return sched_feat(LB_CONCEDE_CHEAPEST) && env->idle != CPU_NOT_IDLE &&
+	       !(env->flags & LBF_DST_REDIRECTED);
 }
 
 /*
@@ -9083,6 +9094,12 @@ static inline bool lb_concede_cheapest(struct lb_env *env)
  * seen so far is noted.  Upstream instead relaxes the comparison by
  * sd->nr_balance_failed; see features.h for why that relaxation is unreachable
  * while cheaper candidates keep succeeding.
+ *
+ * An overshoot is noted only if moving it still shrinks the imbalance:
+ * moving @cost against an imbalance I leaves |I - cost|, which is smaller
+ * than I only while cost < 2 * I.  This also rules out a bounce.  The move
+ * leaves the reverse direction an imbalance of cost - I, and pulling the
+ * same task back would need cost < 2 * (cost - I), that is cost > 2 * I.
  */
 static bool lb_cost_fits(struct lb_env *env, struct lb_concession *concession,
 			 struct task_struct *p, unsigned long cost)
@@ -9092,6 +9109,14 @@ static bool lb_cost_fits(struct lb_env *env, struct lb_concession *concession,
 
 	if (cost <= env->imbalance)
 		return true;
+
+	/*
+	 * cost < 2 * imbalance, written so it cannot overflow.  imbalance is
+	 * positive here (detach_tasks() stops once it is not) and cost
+	 * exceeds it, so the subtraction cannot wrap.
+	 */
+	if (cost - env->imbalance >= env->imbalance)
+		return false;
 
 	if (!concession->p || cost < concession->cost) {
 		concession->p = p;
@@ -9267,6 +9292,12 @@ next:
 	 * relaxation raises the bar uniformly -- cost <= imbalance <<
 	 * nr_balance_failed -- so it also tends to take the cheapest candidate
 	 * first; what differs is when it fires, not which task it picks.)
+	 *
+	 * Unlike the relaxation, it never takes a task that would leave the
+	 * imbalance larger than it found it (lb_cost_fits() notes only
+	 * cost < 2 * imbalance).  Such a move is not progress: it flips the
+	 * imbalance and invites the reverse balance to pull a task back, and
+	 * newidle balance runs often enough to keep that going.
 	 *
 	 * LBF_MOVED makes it fire at most once per balance operation.  The
 	 * source cannot have been emptied meanwhile: the entry check above
@@ -11333,6 +11364,7 @@ more_balance:
 			env.dst_rq	 = cpu_rq(env.new_dst_cpu);
 			env.dst_cpu	 = env.new_dst_cpu;
 			env.flags	&= ~LBF_DST_PINNED;
+			env.flags	|= LBF_DST_REDIRECTED;
 			env.loop	 = 0;
 			env.loop_break	 = sched_nr_migrate_break;
 
