@@ -46,7 +46,13 @@ EXPORT_TRACEPOINT_SYMBOL_GPL(sched_stat_runtime);
  */
 unsigned int sysctl_sched_latency			= 6000000ULL;
 EXPORT_SYMBOL_GPL(sysctl_sched_latency);
-static unsigned int normalized_sysctl_sched_latency	= 6000000ULL;
+/*
+ * With CONFIG_SCHED_BORE, update_sysctl() below is compiled out and BORE
+ * drives its own scaling, so the normalized_* copies lose their only
+ * reader.  __maybe_unused keeps the strict -Wunused gate clean while the
+ * !SCHED_BORE build still uses them unchanged.
+ */
+static unsigned int __maybe_unused normalized_sysctl_sched_latency	= 6000000ULL;
 
 /*
  * The initial- and re-scaling of tunables is configurable
@@ -73,7 +79,7 @@ unsigned int sysctl_sched_tunable_scaling = SCHED_TUNABLESCALING_LOG;
  */
 unsigned int sysctl_sched_min_granularity			= 750000ULL;
 EXPORT_SYMBOL_GPL(sysctl_sched_min_granularity);
-static unsigned int normalized_sysctl_sched_min_granularity	= 750000ULL;
+static unsigned int __maybe_unused normalized_sysctl_sched_min_granularity	= 750000ULL;
 
 #ifdef CONFIG_SCHED_BORE
 /*
@@ -104,7 +110,7 @@ static unsigned int sched_nr_latency = 8;
  * (default: 1 msec * (1 + ilog(ncpus)), units: nanoseconds)
  */
 unsigned int sysctl_sched_wakeup_granularity			= 1000000UL;
-static unsigned int normalized_sysctl_sched_wakeup_granularity	= 1000000UL;
+static unsigned int __maybe_unused normalized_sysctl_sched_wakeup_granularity	= 1000000UL;
 
 const_debug unsigned int sysctl_sched_migration_cost	= 500000UL;
 
