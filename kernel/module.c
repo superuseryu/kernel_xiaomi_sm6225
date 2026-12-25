@@ -3633,6 +3633,18 @@ static const char *const builtin_skip_modules[] = {
 #if IS_BUILTIN(CONFIG_ZRAM)
 	"zram",
 #endif
+#if IS_BUILTIN(CONFIG_MSM_PERFORMANCE)
+	"msm_performance",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_PANEL_EVENT_NOTIFIER)
+	"panel_event_notifier",
+#endif
+#if IS_BUILTIN(CONFIG_QTI_CPUFREQ_CDEV)
+	"qti_cpufreq_cdev",
+#endif
+#if IS_BUILTIN(CONFIG_MI_THERMAL_INTERFACE)
+	"mi_thermal_interface",
+#endif
 };
 
 static bool is_builtin_skip_module(const char *name)

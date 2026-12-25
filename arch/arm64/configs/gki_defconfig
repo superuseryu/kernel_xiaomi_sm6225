@@ -733,6 +733,13 @@ CONFIG_TCP_CONG_ADVANCED=y
 CONFIG_TCP_CONG_ROCCET=y
 CONFIG_TCP_CONG_BBR3=y
 CONFIG_TCP_CONG_WESTWOOD=y
+# vendor perf/thermal drivers built-in: the stock 5.15 .ko files of these
+# drivers carry freq_qos requests and load on top of this kernel; build
+# them from source instead so the QoS path is owned by this tree
+CONFIG_MSM_PERFORMANCE=y
+CONFIG_QCOM_PANEL_EVENT_NOTIFIER=y
+CONFIG_QTI_CPUFREQ_CDEV=y
+CONFIG_MI_THERMAL_INTERFACE=y
 # CONFIG_TCP_CONG_BIC is not set
 # CONFIG_TCP_CONG_HTCP is not set
 CONFIG_DEFAULT_BBR3=y
