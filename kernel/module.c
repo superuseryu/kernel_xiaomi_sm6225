@@ -3645,6 +3645,9 @@ static const char *const builtin_skip_modules[] = {
 #if IS_BUILTIN(CONFIG_MI_THERMAL_INTERFACE)
 	"mi_thermal_interface",
 #endif
+#if IS_BUILTIN(CONFIG_SCHED_WALT)
+	"sched_walt",
+#endif
 };
 
 static bool is_builtin_skip_module(const char *name)

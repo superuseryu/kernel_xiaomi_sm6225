@@ -740,6 +740,11 @@ CONFIG_MSM_PERFORMANCE=y
 CONFIG_QCOM_PANEL_EVENT_NOTIFIER=y
 CONFIG_QTI_CPUFREQ_CDEV=y
 CONFIG_MI_THERMAL_INTERFACE=y
+# walt must be built-in: the vendor 5.15 sched-walt.ko module adds a
+# FREQ_QOS_MIN request once at boot (value = policy->min at init) and has
+# no module_exit, pinning scaling_min_freq at the first writer's value
+CONFIG_SCHED_WALT=y
+CONFIG_ARM_QCOM_CPUFREQ_HW=y
 # CONFIG_TCP_CONG_BIC is not set
 # CONFIG_TCP_CONG_HTCP is not set
 CONFIG_DEFAULT_BBR3=y
