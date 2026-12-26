@@ -3648,6 +3648,9 @@ static const char *const builtin_skip_modules[] = {
 #if IS_BUILTIN(CONFIG_SCHED_WALT)
 	"sched_walt",
 #endif
+#if IS_BUILTIN(CONFIG_ARM_QCOM_CPUFREQ_HW)
+	"qcom_cpufreq_hw",
+#endif
 };
 
 static bool is_builtin_skip_module(const char *name)
