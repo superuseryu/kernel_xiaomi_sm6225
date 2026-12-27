@@ -186,7 +186,7 @@ static const unsigned int top_tasks_bitmap_size =
 
 __read_mostly unsigned int walt_scale_demand_divisor;
 
-#define SCHED_PRINT(arg)	printk_deferred("%s=%llu", #arg, arg)
+#define SCHED_PRINT(arg)	printk_deferred("%s=%llu", #arg, (u64)(arg))
 #define STRG(arg)		#arg
 
 void walt_task_dump(struct task_struct *p)
@@ -291,7 +291,7 @@ void walt_dump(void)
 
 	printk_deferred("============ WALT RQ DUMP START ==============\n");
 	printk_deferred("Sched clock: %llu\n", walt_sched_clock());
-	printk_deferred("Time last window changed=%lu\n",
+	printk_deferred("Time last window changed=%llu\n",
 			sched_ravg_window_change_time);
 	printk_deferred("global_ws=%llu\n",
 			 atomic64_read(&walt_irq_work_lastq_ws));
@@ -323,7 +323,7 @@ fixup_cumulative_runnable_avg(struct rq *rq,
 			 raw_smp_processor_id(), p->comm, p->pid, rq->cpu);
 
 	if (cumulative_runnable_avg_scaled < 0) {
-		WALT_BUG(WALT_BUG_WALT, p, "on CPU %d task ds=%llu is higher than cra=%llu\n",
+		WALT_BUG(WALT_BUG_WALT, p, "on CPU %d task ds=%u is higher than cra=%llu\n",
 			 raw_smp_processor_id(), wts->demand_scaled,
 			 stats->cumulative_runnable_avg_scaled);
 		cumulative_runnable_avg_scaled = 0;
@@ -331,7 +331,7 @@ fixup_cumulative_runnable_avg(struct rq *rq,
 	stats->cumulative_runnable_avg_scaled = (u64)cumulative_runnable_avg_scaled;
 
 	if (pred_demands_sum_scaled < 0) {
-		WALT_BUG(WALT_BUG_WALT, p, "on CPU %d task pds=%llu is higher than pds_sum=%llu\n",
+		WALT_BUG(WALT_BUG_WALT, p, "on CPU %d task pds=%u is higher than pds_sum=%llu\n",
 			 raw_smp_processor_id(), wts->pred_demand_scaled,
 			 stats->pred_demands_sum_scaled);
 		pred_demands_sum_scaled = 0;
@@ -855,28 +855,28 @@ static inline void migrate_inter_cluster_subtraction(struct task_struct *p, int 
 
 	if (src_wrq->curr_runnable_sum < wts->curr_window_cpu[task_cpu]) {
 		WALT_BUG(WALT_BUG_WALT, p,
-			 "pid=%u CPU%d src_crs=%llu is lesser than task_contrib=%llu",
-			 p->pid, src_rq->cpu,
-			 src_wrq->curr_runnable_sum,
-			 wts->curr_window_cpu[task_cpu]);
+			 "pid=%u CPU%d src_crs=%llu is lesser than task_contrib=%u",
+				 p->pid, src_rq->cpu,
+				 src_wrq->curr_runnable_sum,
+				 wts->curr_window_cpu[task_cpu]);
 		src_wrq->curr_runnable_sum = wts->curr_window_cpu[task_cpu];
 	}
 	src_wrq->curr_runnable_sum -= wts->curr_window_cpu[task_cpu];
 
 	if (src_wrq->prev_runnable_sum < wts->prev_window_cpu[task_cpu]) {
 		WALT_BUG(WALT_BUG_WALT, p,
-			 "pid=%u CPU%d src_prs=%llu is lesser than task_contrib=%llu",
-			 p->pid, src_rq->cpu,
-			 src_wrq->prev_runnable_sum,
-			 wts->prev_window_cpu[task_cpu]);
-		 src_wrq->prev_runnable_sum = wts->prev_window_cpu[task_cpu];
+			 "pid=%u CPU%d src_prs=%llu is lesser than task_contrib=%u",
+				 p->pid, src_rq->cpu,
+				 src_wrq->prev_runnable_sum,
+				 wts->prev_window_cpu[task_cpu]);
+		src_wrq->prev_runnable_sum = wts->prev_window_cpu[task_cpu];
 	}
 	src_wrq->prev_runnable_sum -= wts->prev_window_cpu[task_cpu];
 
 	if (new_task) {
 		if (src_wrq->nt_curr_runnable_sum < wts->curr_window_cpu[task_cpu]) {
 			WALT_BUG(WALT_BUG_WALT, p,
-				 "pid=%u CPU%d src_nt_crs=%llu is lesser than task_contrib=%llu",
+				 "pid=%u CPU%d src_nt_crs=%llu is lesser than task_contrib=%u",
 				 p->pid, src_rq->cpu,
 				 src_wrq->nt_curr_runnable_sum,
 				 wts->curr_window_cpu[task_cpu]);
@@ -887,7 +887,7 @@ static inline void migrate_inter_cluster_subtraction(struct task_struct *p, int 
 
 		if (src_wrq->nt_prev_runnable_sum < wts->prev_window_cpu[task_cpu]) {
 			WALT_BUG(WALT_BUG_WALT, p,
-				 "pid=%u CPU%d src_nt_prs=%llu is lesser than task_contrib=%llu",
+				 "pid=%u CPU%d src_nt_prs=%llu is lesser than task_contrib=%u",
 				 p->pid, src_rq->cpu,
 				 src_wrq->nt_prev_runnable_sum,
 				 wts->prev_window_cpu[task_cpu]);
@@ -1058,7 +1058,7 @@ static void migrate_busy_time_subtraction(struct task_struct *p, int new_cpu)
 
 	if (wts->window_start != src_wrq->window_start)
 		WALT_BUG(WALT_BUG_WALT, p,
-				"CPU%d: %s task %s(%d)'s ws=%llu not equal to src_rq %d's ws=%llu",
+				"%s: CPU%d: task %s(%d)'s ws=%llu not equal to src_rq %d's ws=%llu",
 				__func__, raw_smp_processor_id(), p->comm, p->pid,
 				wts->window_start, src_rq->cpu, src_wrq->window_start);
 
@@ -1129,7 +1129,7 @@ static void migrate_busy_time_addition(struct task_struct *p, int new_cpu, u64 w
 
 	if (wts->window_start != dest_wrq->window_start)
 		WALT_BUG(WALT_BUG_WALT, p,
-				"CPU%d: %s task %s(%d)'s ws=%llu not equal to dest_rq %d's ws=%llu",
+				"%s: CPU%d: task %s(%d)'s ws=%llu not equal to dest_rq %d's ws=%llu",
 				__func__, raw_smp_processor_id(), p->comm, p->pid,
 				wts->window_start, dest_rq->cpu, dest_wrq->window_start);
 
@@ -1731,7 +1731,7 @@ static void update_cpu_busy_time(struct task_struct *p, struct rq *rq,
 
 	if (wts->window_start != wrq->window_start)
 		WALT_BUG(WALT_BUG_WALT, p,
-				"CPU%d: %s task %s(%d)'s ws=%llu not equal to rq %d's ws=%llu",
+				"%s: CPU%d: task %s(%d)'s ws=%llu not equal to rq %d's ws=%llu",
 				__func__, raw_smp_processor_id(), p->comm, p->pid,
 				wts->window_start, rq->cpu, wrq->window_start);
 
@@ -2005,7 +2005,7 @@ static void update_history(struct rq *rq, struct task_struct *p,
 	for (; samples > 0; samples--) {
 		hist[wts->cidx] = runtime;
 		hist_util[wts->cidx] = runtime_scaled;
-		wts->cidx = ++(wts->cidx) % RAVG_HIST_SIZE;
+		wts->cidx = (wts->cidx + 1) % RAVG_HIST_SIZE;
 	}
 
 	for (i = 0; i < RAVG_HIST_SIZE; i++) {
@@ -2776,8 +2776,8 @@ static void walt_update_cluster_topology(void)
 				cpumask_copy(&wrq->freq_domain_cpumask,
 					     policy->related_cpus);
 			}
-			cpuinfo_max_freq_cached = (cpuinfo_max_freq_cached >
-			policy->cpuinfo.max_freq) ?: policy->cpuinfo.max_freq;
+			cpuinfo_max_freq_cached = max_t(unsigned int,
+				cpuinfo_max_freq_cached, policy->cpuinfo.max_freq);
 		}
 	}
 
@@ -3374,7 +3374,7 @@ static void transfer_busy_time(struct rq *rq,
 
 	if (wts->window_start != wrq->window_start)
 		WALT_BUG(WALT_BUG_WALT, p,
-				"CPU%d: %s event=%d task %s(%d)'s ws=%llu not equal to rq %d's ws=%llu",
+				"%s: CPU%d: event=%d task %s(%d)'s ws=%llu not equal to rq %d's ws=%llu",
 				__func__, raw_smp_processor_id(), event, p->comm, p->pid,
 				wts->window_start, rq->cpu, wrq->window_start);
 
@@ -3402,7 +3402,7 @@ static void transfer_busy_time(struct rq *rq,
 
 		if (*src_curr_runnable_sum < wts->curr_window_cpu[cpu]) {
 			WALT_BUG(WALT_BUG_WALT, p,
-				 "pid=%u CPU=%d event=%d src_crs=%llu is lesser than task_contrib=%llu",
+				 "pid=%u CPU=%d event=%d src_crs=%llu is lesser than task_contrib=%u",
 				 p->pid, cpu, event, *src_curr_runnable_sum,
 				 wts->curr_window_cpu[cpu]);
 			*src_curr_runnable_sum = wts->curr_window_cpu[cpu];
@@ -3411,7 +3411,7 @@ static void transfer_busy_time(struct rq *rq,
 
 		if (*src_prev_runnable_sum < wts->prev_window_cpu[cpu]) {
 			WALT_BUG(WALT_BUG_WALT, p,
-				 "pid=%u CPU=%d event=%d src_prs=%llu is lesser than task_contrib=%llu",
+				 "pid=%u CPU=%d event=%d src_prs=%llu is lesser than task_contrib=%u",
 				 p->pid, cpu, event, *src_prev_runnable_sum,
 				 wts->prev_window_cpu[cpu]);
 			*src_prev_runnable_sum = wts->prev_window_cpu[cpu];
@@ -3421,7 +3421,7 @@ static void transfer_busy_time(struct rq *rq,
 		if (new_task) {
 			if (*src_nt_curr_runnable_sum < wts->curr_window_cpu[cpu]) {
 				WALT_BUG(WALT_BUG_WALT, p,
-					 "pid=%u CPU=%d event=%d src_nt_crs=%llu is lesser than task_contrib=%llu",
+					 "pid=%u CPU=%d event=%d src_nt_crs=%llu is lesser than task_contrib=%u",
 					 p->pid, cpu, event,
 					 *src_nt_curr_runnable_sum,
 					 wts->curr_window_cpu[cpu]);
@@ -3432,7 +3432,7 @@ static void transfer_busy_time(struct rq *rq,
 
 			if (*src_nt_prev_runnable_sum < wts->prev_window_cpu[cpu]) {
 				WALT_BUG(WALT_BUG_WALT, p,
-					 "pid=%u CPU=%d event=%d src_nt_prs=%llu is lesser than task_contrib=%llu",
+					 "pid=%u CPU=%d event=%d src_nt_prs=%llu is lesser than task_contrib=%u",
 					 p->pid, cpu, event,
 					 *src_nt_prev_runnable_sum,
 					 wts->prev_window_cpu[cpu]);
@@ -3460,7 +3460,7 @@ static void transfer_busy_time(struct rq *rq,
 
 		if (*src_curr_runnable_sum < wts->curr_window) {
 			WALT_BUG(WALT_BUG_WALT, p,
-				 "WALT-UG pid=%u CPU=%d event=%d src_crs=%llu is lesser than task_contrib=%llu",
+				 "WALT-UG pid=%u CPU=%d event=%d src_crs=%llu is lesser than task_contrib=%u",
 				 p->pid, cpu, event, *src_curr_runnable_sum,
 				 wts->curr_window);
 			*src_curr_runnable_sum = wts->curr_window;
@@ -3469,7 +3469,7 @@ static void transfer_busy_time(struct rq *rq,
 
 		if (*src_prev_runnable_sum < wts->prev_window) {
 			WALT_BUG(WALT_BUG_WALT, p,
-				 "pid=%u CPU=%d event=%d src_prs=%llu is lesser than task_contrib=%llu",
+				 "pid=%u CPU=%d event=%d src_prs=%llu is lesser than task_contrib=%u",
 				 p->pid, cpu, event, *src_prev_runnable_sum,
 				 wts->prev_window);
 			*src_prev_runnable_sum = wts->prev_window;
@@ -3479,7 +3479,7 @@ static void transfer_busy_time(struct rq *rq,
 		if (new_task) {
 			if (*src_nt_curr_runnable_sum < wts->curr_window) {
 				WALT_BUG(WALT_BUG_WALT, p,
-					 "pid=%u CPU=%d event=%d src_nt_crs=%llu is lesser than task_contrib=%llu",
+					 "pid=%u CPU=%d event=%d src_nt_crs=%llu is lesser than task_contrib=%u",
 						p->pid, cpu, event,
 						*src_nt_curr_runnable_sum,
 						wts->curr_window);
@@ -3489,7 +3489,7 @@ static void transfer_busy_time(struct rq *rq,
 
 			if (*src_nt_prev_runnable_sum < wts->prev_window) {
 				WALT_BUG(WALT_BUG_WALT, p,
-					 "pid=%u CPU=%d event=%d src_nt_prs=%llu is lesser than task_contrib=%llu",
+					 "pid=%u CPU=%d event=%d src_nt_prs=%llu is lesser than task_contrib=%u",
 					 p->pid, cpu, event,
 					 *src_nt_prev_runnable_sum,
 					 wts->prev_window);
@@ -4555,14 +4555,14 @@ static void android_rvh_set_task_cpu(void *unused, struct task_struct *p, unsign
 	migrate_busy_time_subtraction(p, (int) new_cpu);
 
 	if (!cpumask_test_cpu(new_cpu, p->cpus_ptr))
-		WALT_BUG(WALT_BUG_WALT, p, "selecting unaffined cpu=%d comm=%s(%d) affinity=0x%x",
+		WALT_BUG(WALT_BUG_WALT, p, "selecting unaffined cpu=%d comm=%s(%d) affinity=0x%lx",
 			 new_cpu, p->comm, p->pid, (*(cpumask_bits(p->cpus_ptr))));
 
 	if (!p->in_execve &&
 	    is_compat_thread(task_thread_info(p)) &&
 	    !cpumask_test_cpu(new_cpu, system_32bit_el0_cpumask()))
 		WALT_BUG(WALT_BUG_WALT, p,
-			 "selecting non 32 bit cpu=%d comm=%s(%d) 32bit_cpus=0x%x",
+			 "selecting non 32 bit cpu=%d comm=%s(%d) 32bit_cpus=0x%lx",
 			 new_cpu, p->comm, p->pid, (*(cpumask_bits(system_32bit_el0_cpumask()))));
 }
 
@@ -4655,7 +4655,7 @@ static void android_rvh_enqueue_task(void *unused, struct rq *rq, struct task_st
 
 	if (cpu_halted(cpu_of(rq)) && !(p->flags & PF_KTHREAD) && !walt_halt_check_last(cpu_of(rq)))
 		WALT_BUG(WALT_BUG_NONCRITICAL, p,
-			 "Non Kthread Started on halted cpu_of(rq)=%d comm=%s(%d) affinity=0x%x\n",
+			 "Non Kthread Started on halted cpu_of(rq)=%d comm=%s(%d) affinity=0x%lx\n",
 			 cpu_of(rq), p->comm, p->pid, (*(cpumask_bits(p->cpus_ptr))));
 
 	wallclock = walt_rq_clock(rq);
@@ -5138,7 +5138,7 @@ static void walt_init(struct work_struct *work)
 	 */
 	if (!rcu_dereference(rd->pd) && num_sched_clusters > 1)
 		WALT_BUG(WALT_BUG_WALT, NULL,
-			 "root domain's perf-domain values not initialized rd->pd=%d.",
+			 "root domain's perf-domain values not initialized rd->pd=%p.",
 			 rd->pd);
 
 	hdr = register_sysctl_table(walt_base_table);

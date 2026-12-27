@@ -262,8 +262,9 @@ static ssize_t power_suspend_mode_store(struct kobject *kobj,
 	switch (data) {
 		case POWER_SUSPEND_AUTOSLEEP:
 		case POWER_SUSPEND_PANEL:
-		case POWER_SUSPEND_USERSPACE:	mode = data;
-		case POWER_SUSPEND_HYBRID:	mode = data;
+		case POWER_SUSPEND_USERSPACE:
+		case POWER_SUSPEND_HYBRID:
+						mode = data;
 						return count;
 		default:
 			return -EINVAL;

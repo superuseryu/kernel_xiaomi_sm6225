@@ -3765,6 +3765,7 @@ vm_fault_t do_swap_page(struct vm_fault *vmf)
 	int locked;
 	int exclusive = 0;
 	bool need_clear_cache = false;
+	gfp_t gfp_flags;
 	vm_fault_t ret = 0;
 	void *shadow = NULL;
 
@@ -3837,12 +3838,11 @@ vm_fault_t do_swap_page(struct vm_fault *vmf)
 				goto out;
 			}
 			need_clear_cache = true;
-
 			/* skip swapcache */
-			gfp_t flags = GFP_HIGHUSER_MOVABLE | __GFP_CMA;
+			gfp_flags = GFP_HIGHUSER_MOVABLE | __GFP_CMA;
 
-			trace_android_rvh_set_skip_swapcache_flags(&flags);
-			page = alloc_page_vma(flags, vma, vmf->address);
+			trace_android_rvh_set_skip_swapcache_flags(&gfp_flags);
+			page = alloc_page_vma(gfp_flags, vma, vmf->address);
 			if (page) {
 				__SetPageLocked(page);
 				__SetPageSwapBacked(page);
