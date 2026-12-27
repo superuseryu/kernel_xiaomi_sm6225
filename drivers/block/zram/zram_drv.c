@@ -1439,10 +1439,20 @@ static ssize_t algorithm_params_show(struct device *dev,
 		if (!zram->comp_algs[prio])
 			continue;
 
-		len += scnprintf(buf + len, PAGE_SIZE - len - 2,
-				 "priority %d algorithm %s level %d dict %zu\n",
-				 prio, zram->comp_algs[prio],
-				 params->level, params->dict_sz);
+		/* [ port: local show — upstream keeps this node write-only.
+		 *  Level-less backends (lz4kdr, OEM) keep params->level at
+		 *  ZCOMP_PARAM_NO_LEVEL as a sentinel; print level only when
+		 *  one was actually configured. ] */
+		if (params->level == ZCOMP_PARAM_NO_LEVEL)
+			len += scnprintf(buf + len, PAGE_SIZE - len - 2,
+					 "priority %d algorithm %s dict %zu\n",
+					 prio, zram->comp_algs[prio],
+					 params->dict_sz);
+		else
+			len += scnprintf(buf + len, PAGE_SIZE - len - 2,
+					 "priority %d algorithm %s level %d dict %zu\n",
+					 prio, zram->comp_algs[prio],
+					 params->level, params->dict_sz);
 	}
 	up_read(&zram->init_lock);
 
