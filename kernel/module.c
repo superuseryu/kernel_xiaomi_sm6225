@@ -3651,6 +3651,36 @@ static const char *const builtin_skip_modules[] = {
 #if IS_BUILTIN(CONFIG_ARM_QCOM_CPUFREQ_HW)
 	"qcom_cpufreq_hw",
 #endif
+#if IS_BUILTIN(CONFIG_QTI_CPU_PAUSE_COOLING_DEVICE)
+	"thermal_pause",
+#endif
+#if IS_BUILTIN(CONFIG_QTI_CPU_HOTPLUG_COOLING_DEVICE)
+	"cpu_hotplug",
+#endif
+#if IS_BUILTIN(CONFIG_QTI_THERMAL_LIMITS_DCVS)
+	"msm_lmh_dcvs",
+#endif
+#if IS_BUILTIN(CONFIG_QTI_LMH_CPU_VDD_COOLING_DEVICE)
+	"lmh_cpu_vdd_cdev",
+#endif
+#if IS_BUILTIN(CONFIG_QTI_DEVFREQ_CDEV)
+	"qti_devfreq_cdev",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_DCVS)
+	"qcom_dcvs",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_PMU_LIB)
+	"qcom_pmu_lib",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_MEMLAT)
+	"memlat",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_BWMON)
+	"bwmon",
+#endif
+#if IS_BUILTIN(CONFIG_CPU_IDLE_GOV_QCOM_LPM)
+	"qcom_lpm",
+#endif
 };
 
 static bool is_builtin_skip_module(const char *name)

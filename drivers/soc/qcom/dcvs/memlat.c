@@ -428,7 +428,7 @@ static ssize_t store_cpucp_sample_ms(struct kobject *kobj,
 static ssize_t show_cpucp_sample_ms(struct kobject *kobj,
 				    struct attribute *attr, char *buf)
 {
-	return scnprintf(buf, PAGE_SIZE, "%lu\n", memlat_data->cpucp_sample_ms);
+	return scnprintf(buf, PAGE_SIZE, "%u\n", memlat_data->cpucp_sample_ms);
 }
 
 static ssize_t store_cpucp_log_level(struct kobject *kobj,
@@ -549,7 +549,7 @@ static ssize_t store_spm_max_vote(struct kobject *kobj,
 static ssize_t show_cpucp_log_level(struct kobject *kobj,
 				    struct attribute *attr, char *buf)
 {
-	return scnprintf(buf, PAGE_SIZE, "%lu\n", memlat_data->cpucp_log_level);
+	return scnprintf(buf, PAGE_SIZE, "%u\n", memlat_data->cpucp_log_level);
 }
 
 static ssize_t store_flush_cpucp_log(struct kobject *kobj,
@@ -595,7 +595,7 @@ static ssize_t show_hlos_cpucp_offset(struct kobject *kobj,
 
 	hlos_ts = ktime_get()/1000;
 
-	return scnprintf(buf, PAGE_SIZE, "%ld\n", le64_to_cpu(cpucp_ts) - hlos_ts);
+	return scnprintf(buf, PAGE_SIZE, "%llu\n", le64_to_cpu(cpucp_ts) - hlos_ts);
 }
 
 static ssize_t show_cur_freq(struct kobject *kobj,
@@ -608,7 +608,7 @@ static ssize_t show_cur_freq(struct kobject *kobj,
 	int ret;
 
 	if (mon->type != CPUCP_MON)
-		return scnprintf(buf, PAGE_SIZE, "%lu\n", mon->cur_freq);
+		return scnprintf(buf, PAGE_SIZE, "%u\n", mon->cur_freq);
 
 	if (!ops)
 		return -ENODEV;
@@ -618,7 +618,7 @@ static ssize_t show_cur_freq(struct kobject *kobj,
 		pr_err("failed to get mon current frequency\n");
 		return ret;
 	}
-	return scnprintf(buf, PAGE_SIZE, "%lu\n", le32_to_cpu(cur_freq));
+	return scnprintf(buf, PAGE_SIZE, "%u\n", le32_to_cpu(cur_freq));
 }
 
 static ssize_t show_adaptive_cur_freq(struct kobject *kobj,
@@ -630,7 +630,7 @@ static ssize_t show_adaptive_cur_freq(struct kobject *kobj,
 	int ret;
 
 	if (!grp->cpucp_enabled)
-		return scnprintf(buf, PAGE_SIZE, "%lu\n", grp->adaptive_cur_freq);
+		return scnprintf(buf, PAGE_SIZE, "%u\n", grp->adaptive_cur_freq);
 
 	if (!ops)
 		return -ENODEV;
@@ -640,7 +640,7 @@ static ssize_t show_adaptive_cur_freq(struct kobject *kobj,
 		pr_err("failed to get grp adaptive current frequency\n");
 		return ret;
 	}
-	return scnprintf(buf, PAGE_SIZE, "%lu\n", le32_to_cpu(adaptive_cur_freq));
+	return scnprintf(buf, PAGE_SIZE, "%u\n", le32_to_cpu(adaptive_cur_freq));
 }
 
 show_grp_attr(sampling_cur_freq);
@@ -1770,7 +1770,7 @@ static int memlat_dev_probe(struct platform_device *pdev)
 			if (!ret)
 				continue;
 			if (ret != -EPROBE_DEFER) {
-				dev_err(dev, "ev=%lu not found on cpu%d: %d\n",
+				dev_err(dev, "ev=%u not found on cpu%d: %d\n",
 						event_id, cpu, ret);
 				if (event_id == INST_EV || event_id == CYC_EV)
 					return ret;
@@ -1943,7 +1943,7 @@ static int memlat_grp_probe(struct platform_device *pdev)
 			if (!ret)
 				continue;
 			if (ret != -EPROBE_DEFER)
-				dev_err(dev, "ev=%lu not found on cpu%d: %d\n",
+				dev_err(dev, "ev=%u not found on cpu%d: %d\n",
 						event_id, cpu, ret);
 			return ret;
 		}

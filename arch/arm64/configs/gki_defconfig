@@ -745,6 +745,24 @@ CONFIG_MI_THERMAL_INTERFACE=y
 # no module_exit, pinning scaling_min_freq at the first writer's value
 CONFIG_SCHED_WALT=y
 CONFIG_ARM_QCOM_CPUFREQ_HW=y
+# thermal/DCVS periphery built-in: same policy as above — stock .ko files
+# of these drivers (vermagic 5.15.226) still load on this kernel from
+# vendor_dlkm; own them from this tree instead
+CONFIG_QTI_CPU_PAUSE_COOLING_DEVICE=y
+CONFIG_QTI_CPU_HOTPLUG_COOLING_DEVICE=y
+CONFIG_QTI_THERMAL_LIMITS_DCVS=y
+CONFIG_QTI_LMH_CPU_VDD_COOLING_DEVICE=y
+CONFIG_QTI_DEVFREQ_CDEV=y
+CONFIG_QCOM_PMU_LIB=y
+CONFIG_QCOM_DCVS=y
+CONFIG_QCOM_MEMLAT=y
+CONFIG_QCOM_BWMON=y
+CONFIG_CPU_IDLE_GOV_QCOM_LPM=y
+# dependency closure for the block above (Kconfig defaults need them =y
+# or the tristates above demote at olddefconfig)
+CONFIG_HOTPLUG_CPU=y
+CONFIG_PM_DEVFREQ=y
+CONFIG_PM_OPP=y
 # CONFIG_TCP_CONG_BIC is not set
 # CONFIG_TCP_CONG_HTCP is not set
 CONFIG_DEFAULT_BBR3=y

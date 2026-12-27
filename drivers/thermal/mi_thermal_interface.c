@@ -833,7 +833,7 @@ static int thermal_check_panel(struct device_node *np)
 
 	for (i = 0; i < count; i++) {
 		node = of_parse_phandle(np, "panel", i);
-		pr_err("%s: try to add of node panel: %s\n", __func__, node);
+		pr_err("%s: try to add of node panel: %pOF\n", __func__, node);
 		panel = of_drm_find_panel(node);
 		if (!IS_ERR(panel)) {
 			prim_panel = panel;
@@ -843,9 +843,9 @@ static int thermal_check_panel(struct device_node *np)
 		}
 	}
 	if (PTR_ERR(prim_panel) == -EPROBE_DEFER) {
-		pr_err("%s ERROR: Cannot fine prim_panel of node!", __func__);
+		pr_err("%s ERROR: Cannot find prim_panel of node!\n", __func__);
 	}
-	pr_err("%s: count of panel in node PTR_ERR_prim_panel  is: %d\n",
+	pr_err("%s: count of panel in node PTR_ERR_prim_panel  is: %ld\n",
 	       __func__, PTR_ERR(prim_panel));
 out:
 	return 0;
