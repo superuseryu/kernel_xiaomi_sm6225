@@ -211,6 +211,13 @@ void sched_core_dequeue(struct rq *rq, struct task_struct *p, int flags)
 
 	rb_erase(&p->core_node, &rq->core_tree);
 	RB_CLEAR_NODE(&p->core_node);
+
+	/*
+	 * @p left this rq, so it can no longer be the pick a sibling made.
+	 * This also avoids forced idle accounting charging it once it is gone.
+	 */
+	if (rq->core_pick == p)
+		rq->core_pick = NULL;
 }
 
 /*
@@ -297,6 +304,17 @@ static void __sched_core_flip(bool enabled)
 		const struct cpumask *smt_mask = cpu_smt_mask(cpu);
 
 		sched_core_lock(cpu, &flags);
+
+		/*
+		 * A core-wide selection may have the shared rq lock temporarily
+		 * released by a lock-dropping ->pick_task(). Flipping would
+		 * rebind rq_lockp() under it. Wait it out.
+		 */
+		while (cpu_rq(cpu)->core->core_pick_in_flight) {
+			sched_core_unlock(cpu, &flags);
+			cpu_relax();
+			sched_core_lock(cpu, &flags);
+		}
 
 		for_each_cpu(t, smt_mask)
 			cpu_rq(t)->core_enabled = enabled;
@@ -6063,7 +6081,6 @@ pick_next_task(struct rq *rq, struct task_struct *prev, struct rq_flags *rf)
 {
 	struct task_struct *next, *max = NULL;
 	const struct sched_class *class;
-	const struct cpumask *smt_mask;
 	bool fi_before = false;
 	int i, j, cpu, occ = 0;
 	bool need_sync;
@@ -6083,6 +6100,8 @@ pick_next_task(struct rq *rq, struct task_struct *prev, struct rq_flags *rf)
 		rq->core_pick = NULL;
 		return __pick_next_task(rq, prev, rf);
 	}
+
+	rq->core->core_pick_in_flight++;
 
 	/*
 	 * If there were no {en,de}queues since we picked (IOW, the task
@@ -6105,12 +6124,12 @@ pick_next_task(struct rq *rq, struct task_struct *prev, struct rq_flags *rf)
 		}
 
 		rq->core_pick = NULL;
+		rq->core->core_pick_in_flight--;
 		return next;
 	}
 
 	put_prev_task_balance(rq, prev, rf);
 
-	smt_mask = cpu_smt_mask(cpu);
 	need_sync = !!rq->core->core_cookie;
 
 	/* reset state */
@@ -6156,7 +6175,7 @@ pick_next_task(struct rq *rq, struct task_struct *prev, struct rq_flags *rf)
 		}
 	}
 
-	for_each_cpu(i, smt_mask) {
+	for_each_core_cpu(i, rq) {
 		struct rq *rq_i = cpu_rq(i);
 
 		rq_i->core_pick = NULL;
@@ -6171,7 +6190,7 @@ pick_next_task(struct rq *rq, struct task_struct *prev, struct rq_flags *rf)
 	 */
 	for_each_class(class) {
 again:
-		for_each_cpu_wrap(i, smt_mask, cpu) {
+		for_each_core_cpu_wrap(i, rq) {
 			struct rq *rq_i = cpu_rq(i);
 			struct task_struct *p;
 
@@ -6216,7 +6235,7 @@ again:
 
 				if (old_max) {
 					rq->core->core_forceidle = false;
-					for_each_cpu(j, smt_mask) {
+					for_each_core_cpu(j, rq) {
 						if (j == i)
 							continue;
 
@@ -6244,7 +6263,7 @@ again:
 	 * their task. This ensures there is no inter-sibling overlap between
 	 * non-matching user state.
 	 */
-	for_each_cpu(i, smt_mask) {
+	for_each_core_cpu(i, rq) {
 		struct rq *rq_i = cpu_rq(i);
 
 		/*
@@ -6287,6 +6306,7 @@ again:
 	}
 
 done:
+	rq->core->core_pick_in_flight--;
 	set_next_task(rq, next);
 	return next;
 }
@@ -6475,6 +6495,13 @@ static void sched_core_cpu_deactivate(unsigned int cpu)
 	core_rq->core_cookie        = rq->core_cookie;
 	core_rq->core_forceidle     = rq->core_forceidle;
 	core_rq->core_forceidle_seq = rq->core_forceidle_seq;
+
+	/*
+	 * A stale leftover would bias the count forever if this CPU later
+	 * returns as its own leader. Move, don't copy.
+	 */
+	core_rq->core_pick_in_flight       = rq->core_pick_in_flight;
+	rq->core_pick_in_flight            = 0;
 
 	/* install new leader */
 	for_each_cpu(t, smt_mask) {
@@ -9938,6 +9965,7 @@ void __init sched_init(void)
 		rq->core = rq;
 		rq->core_pick = NULL;
 		rq->core_enabled = 0;
+		rq->core_pick_in_flight = 0;
 		rq->core_tree = RB_ROOT;
 		rq->core_forceidle = false;
 
