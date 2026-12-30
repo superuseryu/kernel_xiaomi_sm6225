@@ -8618,7 +8618,17 @@ again:
 
 simple:
 #endif
-	put_prev_set_next_task(rq, prev, p);
+	/*
+	 * A sched_class->pick_next_task(rq) caller carries no @prev (the
+	 * class-op loop enters here on an rq whose curr is not fair), so
+	 * prev can be NULL: put_prev_set_next_task() would then put_prev_task()
+	 * a NULL task and abort.  Mirror the pre-unify-pick tail: only
+	 * put+set when we have a @prev, else just set.
+	 */
+	if (prev)
+		put_prev_set_next_task(rq, prev, p);
+	else
+		set_next_task_fair(rq, p, true);
 	return p;
 
 idle:
