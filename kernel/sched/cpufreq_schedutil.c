@@ -930,15 +930,70 @@ struct cpufreq_governor *cpufreq_default_governor(void)
 
 cpufreq_governor_init(schedutil_gov);
 
-/****** Reflex CPUFreq Governor -- GKI 5.15 helpers ******
+/*************** Exported helpers for external cpufreq governors ***************/
+
+/**
+ * cpufreq_get_capacity_ref_freq - Get the reference frequency for capacity
+ * scaling of a given cpufreq policy.
+ * @policy: the cpufreq policy of the CPU in question.
  *
- * GKI 5.15 (android13-5.15-lts) verified from kernel source scan:
- *   effective_cpu_util(cpu, util_cfs, max, type, p) -> EXISTS, 5-arg form
- *   cpu_util_cfs(rq) -> EXISTS, static inline (kernel/sched/sched.h)
- *   cpu_bw_dl(rq)    -> EXISTS, static inline (kernel/sched/sched.h)
- *   get_capacity_ref_freq() / sugov_effective_cpu_perf() /
- *   cpu_util_cfs_boost() -> NOT present in this tree
- ***********************************************************/
+ * Return: the reference CPU frequency.
+ */
+unsigned long cpufreq_get_capacity_ref_freq(struct cpufreq_policy *policy)
+{
+	return policy->cpuinfo.max_freq;
+}
+EXPORT_SYMBOL_GPL(cpufreq_get_capacity_ref_freq);
+
+/**
+ * cpufreq_get_effective_util - Get effective CPU utilization for frequency
+ * scaling, combining all scheduling classes and applying uclamp bounds.
+ * @cpu: the CPU number.
+ * @boost: additional utilization boost (e.g. from IO wait).
+ * @out_util: pointer to store the effective utilization.
+ * @out_bw_min: pointer to store the minimum bandwidth requirement.
+ * @out_bw_max: pointer to store the maximum (allowed) performance level,
+ *		as required by cpufreq_driver_adjust_perf() and Reflex floor cap.
+ */
+void cpufreq_get_effective_util(int cpu, unsigned long boost,
+				unsigned long *out_util,
+				unsigned long *out_bw_min,
+				unsigned long *out_bw_max)
+{
+	struct rq *rq = cpu_rq(cpu);
+	unsigned long max = arch_scale_cpu_capacity(cpu);
+	unsigned long bw_max = max;
+	unsigned long util;
+
+#ifdef CONFIG_UCLAMP_TASK
+	if (static_branch_likely(&sched_uclamp_used) && !uclamp_rq_is_idle(rq))
+		bw_max = min(bw_max, uclamp_rq_get(rq, UCLAMP_MAX));
+#endif
+	*out_bw_min = cpu_bw_dl(rq);
+	*out_bw_max = bw_max;
+	util = effective_cpu_util(cpu, cpu_util_cfs(rq), max, FREQUENCY_UTIL, NULL);
+	*out_util = max(util, boost);
+}
+EXPORT_SYMBOL_GPL(cpufreq_get_effective_util);
+
+/**
+ * cpufreq_cpu_dl_bw_exceeded - Check if DL bandwidth exceeds minimum.
+ * @cpu: the CPU number.
+ * @bw_min: the minimum bandwidth to compare against.
+ *
+ * Return: true if the deadline bandwidth of @cpu exceeds @bw_min.
+ */
+bool cpufreq_cpu_dl_bw_exceeded(int cpu, unsigned long bw_min)
+{
+	return cpu_bw_dl(cpu_rq(cpu)) > bw_min;
+}
+EXPORT_SYMBOL_GPL(cpufreq_cpu_dl_bw_exceeded);
+
+/****** Reflex/Vorpal CPUFreq Governor -- legacy GKI 5.15 helpers ******
+ *
+ * Kept for Vorpal (drivers/cpufreq/cpufreq_vorpal.c). Reflex now calls
+ * the native exported helpers above directly.
+ ***********************************************************************/
 
 /**
  * rfx_get_util_gki515 - GKI 5.15 compatible util getter for Reflex.
