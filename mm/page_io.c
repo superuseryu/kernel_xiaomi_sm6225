@@ -232,6 +232,10 @@ static bool kcompressd_store(struct page *page)
 	if (!PageAnon(page))
 		return false;
 
+	/* Only off-load to sync-efficient swap devices (e.g. zram). */
+	if (!data_race(page_swap_info(page)->flags & SWP_SYNCHRONOUS_IO))
+		return false;
+
 	/*
 	 * If the fifo is full, pop the oldest queued page under lock so we
 	 * can synchronously swap it out after releasing the lock, then enqueue
