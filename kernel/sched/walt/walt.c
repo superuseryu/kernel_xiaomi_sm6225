@@ -1032,7 +1032,7 @@ static void migrate_busy_time_subtraction(struct task_struct *p, int new_cpu)
 	struct walt_rq *src_wrq = (struct walt_rq *) src_rq->android_vendor_data1;
 	struct walt_task_struct *wts = (struct walt_task_struct *) p->android_vendor_data1;
 
-	if (!task_is_runnable(p) && READ_ONCE(p->__state) != TASK_WAKING)
+	if (!p->on_rq && READ_ONCE(p->__state) != TASK_WAKING)
 		return;
 
 	pstate = READ_ONCE(p->__state);
@@ -4637,11 +4637,16 @@ static void android_rvh_enqueue_task(void *unused, struct rq *rq, struct task_st
 	if (unlikely(walt_disabled))
 		return;
 
-	/* Migration/restore of a sleeping (sched_delayed) task */
-	if (p->se.sched_delayed)
-		return;
-
 	walt_lockdep_assert_rq(rq, p);
+
+	if (p->se.sched_delayed) {
+		if (wts->enqueue_after_migration != 0) {
+			wallclock = walt_sched_clock();
+			migrate_busy_time_addition(p, cpu_of(rq), wallclock);
+			wts->enqueue_after_migration = 0;
+		}
+		return;
+	}
 
 	if (!is_per_cpu_kthread(p))
 		wrq->enqueue_counter++;
