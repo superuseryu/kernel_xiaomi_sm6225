@@ -2157,8 +2157,12 @@ inline bool dequeue_task(struct rq *rq, struct task_struct *p, int flags)
 	uclamp_rq_dec(rq, p);
 	trace_android_rvh_dequeue_task(rq, p, flags);
 	ret = p->sched_class->dequeue_task(rq, p, flags);
-	if (ret)
-		trace_android_rvh_after_dequeue_task(rq, p, flags);
+	/*
+	 * Call unconditionally even when dequeue_task() defers a sleeping
+	 * task (sched_delayed): WALT tracks runnable/sleeping state and
+	 * must drop the task on sleep; see android_rvh_dequeue_task().
+	 */
+	trace_android_rvh_after_dequeue_task(rq, p, flags);
 	return ret;
 }
 

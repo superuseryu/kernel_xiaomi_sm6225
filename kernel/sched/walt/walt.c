@@ -4637,6 +4637,10 @@ static void android_rvh_enqueue_task(void *unused, struct rq *rq, struct task_st
 	if (unlikely(walt_disabled))
 		return;
 
+	/* Migration/restore of a sleeping (sched_delayed) task */
+	if (p->se.sched_delayed)
+		return;
+
 	walt_lockdep_assert_rq(rq, p);
 
 	if (!is_per_cpu_kthread(p))
@@ -4695,6 +4699,15 @@ static void android_rvh_dequeue_task(void *unused, struct rq *rq, struct task_st
 	bool double_dequeue = false;
 
 	if (unlikely(walt_disabled))
+		return;
+
+	/*
+	 * A sched_delayed task was already accounted as sleeping when it
+	 * entered the delayed state; skip follow-up delayed finishes,
+	 * migrations, and save dequeues.
+	 */
+	if (wts->prev_on_rq == 2 &&
+	    ((flags & DEQUEUE_DELAYED) || p->se.sched_delayed))
 		return;
 
 	walt_lockdep_assert_rq(rq, p);
