@@ -207,15 +207,8 @@ SCHED_FEAT(BASE_SLICE, true)
  *
  * DELAY_ZERO clips the lag on dequeue (or wakeup) to 0.
  */
-/*
- * Delayed dequeue is fully plumbed but kept off by default: SM6225 KMI
- * contract with vendor ROM modules means a live behavioral switch goes
- * through the debugfs knob first (soak on-device) before flipping the
- * default. DELAY_ZERO clips the lag on dequeue (or wakeup) to 0 and only
- * matters while DELAY_DEQUEUE is enabled.
- */
-SCHED_FEAT(DELAY_DEQUEUE, false)
-SCHED_FEAT(DELAY_ZERO, false)
+SCHED_FEAT(DELAY_DEQUEUE, true)
+SCHED_FEAT(DELAY_ZERO, true)
 
 /*
  * Do newidle balancing proportional to its success rate using randomization.
