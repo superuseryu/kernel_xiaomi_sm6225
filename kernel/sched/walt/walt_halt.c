@@ -114,6 +114,13 @@ static void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf)
 			break;
 
 		next = pick_migrate_task(rq);
+		/*
+		 * Under DELAY_DEQUEUE, picking the last fair task can dequeue
+		 * a sched_delayed entity and fall through to idle. Never try
+		 * to detach/re-attach rq->idle (idle has no enqueue_task).
+		 */
+		if (next == rq->idle)
+			break;
 
 		/*
 		 * Argh ... no iterator for tasks, we need to remove the
