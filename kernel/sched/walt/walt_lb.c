@@ -238,6 +238,10 @@ static inline bool _walt_can_migrate_task(struct task_struct *p, int dst_cpu,
 	struct walt_rq *wrq = (struct walt_rq *) task_rq(p)->android_vendor_data1;
 	struct walt_task_struct *wts = (struct walt_task_struct *) p->android_vendor_data1;
 
+	/* Never pull/migrate a sleeping delayed-dequeue task */
+	if (p->se.sched_delayed)
+		return false;
+
 	/* Don't detach task if it is under active migration */
 	if (wrq->push_task == p)
 		return false;
@@ -472,7 +476,7 @@ static int walt_lb_find_busiest_similar_cap_cpu(int dst_cpu, const cpumask_t *sr
 		wrq = (struct walt_rq *) cpu_rq(i)->android_vendor_data1;
 		trace_walt_lb_cpu_util(i, wrq);
 
-		if (cpu_rq(i)->nr_running < 2 || !cpu_rq(i)->cfs.h_nr_queued)
+		if (cpu_rq(i)->nr_running < 2 || !cpu_rq(i)->cfs.h_nr_runnable)
 			continue;
 
 		util = walt_lb_cpu_util(i);
@@ -508,12 +512,12 @@ static int walt_lb_find_busiest_from_higher_cap_cpu(int dst_cpu, const cpumask_t
 		total_cpus += 1;
 		total_util += util;
 		total_capacity += capacity_orig_of(i);
-		total_nr += cpu_rq(i)->cfs.h_nr_queued;
+		total_nr += cpu_rq(i)->cfs.h_nr_runnable;
 
-		if (cpu_rq(i)->cfs.h_nr_queued < 2)
+		if (cpu_rq(i)->cfs.h_nr_runnable < 2)
 			continue;
 
-		if (cpu_rq(i)->cfs.h_nr_queued == 2 &&
+		if (cpu_rq(i)->cfs.h_nr_runnable == 2 &&
 			task_util(cpu_rq(i)->curr) < SMALL_TASK_THRESHOLD)
 			continue;
 
@@ -577,7 +581,7 @@ static int walt_lb_find_busiest_from_lower_cap_cpu(int dst_cpu, const cpumask_t 
 		total_cpus += 1;
 		total_util += util;
 		total_capacity += capacity_orig_of(i);
-		total_nr += cpu_rq(i)->cfs.h_nr_queued;
+		total_nr += cpu_rq(i)->cfs.h_nr_runnable;
 
 		/*
 		 * no point in selecting this CPU as busy, as
@@ -587,7 +591,7 @@ static int walt_lb_find_busiest_from_lower_cap_cpu(int dst_cpu, const cpumask_t 
 			continue;
 
 		/* active migration is allowed only to idle cpu */
-		if (cpu_rq(i)->cfs.h_nr_queued < 2 &&
+		if (cpu_rq(i)->cfs.h_nr_runnable < 2 &&
 			(!walt_big_tasks(i) || !treat_dst_idle))
 			continue;
 
